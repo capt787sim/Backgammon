@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Backgammon</title>
+<meta name="claude:search" content="A playable backgammon game against a computer opponent on a colourful animated board, moved with taps on checkers and points. After each of your moves a built-in engine rates the play and shows a better move when it finds one; the review can be switched off. Like a tavla or tables board game app with a move coach.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful games night, warm and bright, never cluttered.
+   IDEA: a lacquered travel backgammon case opened on the table.
+   PICTURE: the board itself, felt, coral and sunflower points, blue and plum checkers that glide.
+   COLOUR and TYPE: apricot ground, walnut frame, teal felt; Fredoka for numbers and titles, Nunito for text.
+   LAYOUT: modest title, board first, dice and buttons right under the thumb, review card below. */
+:root{color-scheme:light dark;--bg:light-dark(#e0b97a,#1a1020);--t1:light-dark(#f6dcab,#34232a);--t2:light-dark(#e2bb7e,#1f141a);--t3:light-dark(#b98852,#120b10);--ink:light-dark(#2b1638,#fbeefe);--soft:light-dark(#5d3b52,#c7aed3);--card:light-dark(#fff6e8,#281a31);--line:light-dark(#efcb95,#3f2c4a);--blue:#2f6bff;--plum:#7a2391;--lime:#a6ff4d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(130% 100% at 35% 20%,var(--t1),var(--t2) 55%,var(--t3)) fixed,var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main.app{--vh:100vh;--lw:108px;--sh:98px;--rw:clamp(330px,40vw,540px);display:grid;grid-template-columns:var(--lw) auto var(--rw);justify-content:center;gap:10px;align-items:start;height:var(--vh);
+  padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.side{height:calc(var(--vh) - 16px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+main.app.noana{--rw:clamp(180px,22vw,280px)}
+@media (orientation:portrait){main.app{display:block;height:auto;padding:10px}.side{height:auto;overflow:visible}}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@supports (height:100svh){main.app{--vh:100svh}}
+@supports not (aspect-ratio:1){.phb{height:0;padding-bottom:68.3%}}
+</style></head><body>
+<noscript><p style="padding:20px;font:16px sans-serif">This game needs JavaScript. Open the file in Safari (not the Files preview).</p></noscript><svg class="bgtex" aria-hidden="true"><filter id="pgr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".012 .45" numOctaves="3" seed="3"/><feColorMatrix type="matrix" values="0 0 0 0 .30 0 0 0 0 .16 0 0 0 0 .06 0 0 0 .9 -.28"/></filter><rect width="100%" height="100%" filter="url(#pgr)" opacity=".4"/></svg><main class="app"><aside class="side left">
+
+<style>
+.top{display:flex;flex-direction:column;gap:6px;padding:2px 2px 8px}
+.top h1{font:700 16px/1.05 Fredoka,sans-serif;margin:0}
+.pgrp{margin:6px 2px}.pgrp .pips{margin:6px 0 0}.who{display:flex;gap:4px;align-items:center;flex-wrap:nowrap;white-space:nowrap;font-weight:700;font-size:12px}.who>span{display:inline-flex;align-items:center}
+.who i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:3px;flex:none}
+.who .b{background:radial-gradient(circle at 35% 30%,var(--y0),var(--y1) 60%,var(--y2))}.who .p{background:radial-gradient(circle at 35% 30%,var(--a0),var(--a1) 60%,var(--a2))}
+.score{font:600 15px Fredoka,sans-serif}
+</style>
+<header class="top">
+  <h1>Backgammon</h1>
+</header>
+
+
+
+<style>
+.msg{margin:6px 2px 2px;font-weight:700;font-size:13px;line-height:1.35;min-height:24px}
+.pips{margin:6px 2px;color:var(--ink);font-size:12px}
+.ph{font-weight:700;color:var(--soft);margin-bottom:3px}
+.pr{display:grid;grid-template-columns:10px 1fr auto;column-gap:5px;align-items:baseline;line-height:1.25;margin-bottom:3px}
+.pr i{width:10px;height:10px;border-radius:50%;align-self:center}
+.pr .pn{font:700 18px Fredoka,sans-serif}
+.pr small{grid-column:2/4;color:var(--soft);font-size:11px}
+</style>
+<p class="msg" id="msg" aria-live="polite"></p>
+<div class="themes" role="group" aria-label="Colour suite"><span class="tl">Colours</span><div class="tg" id="themeG"></div></div>
+<div class="pgrp"><div class="who"><span><i class="b"></i>You</span><span class="score" id="score">0 – 0</span><span><i class="p"></i>AI</span></div><p class="pips" id="pips"></p></div>
+
+</aside>
+<style>
+.mid{display:flex;flex-direction:column;gap:8px;align-self:center;width:min(calc((var(--vh) - 16px - var(--sh))*1.464),calc(100vw - var(--lw) - var(--rw) - 52px),1150px)}
+.themes{margin:8px 2px 0}.tl{display:block;font-weight:700;font-size:12px;color:var(--soft);margin-bottom:4px}
+.tg{display:grid;grid-template-columns:repeat(2,32px);gap:6px}
+.tg button{width:32px;height:32px;padding:0;border-radius:50%;border:3.5px solid var(--cf);background:linear-gradient(135deg,var(--c1) 50%,var(--c2) 50%);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.tg button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.tg button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.bgtex{position:fixed;top:0;left:0;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;will-change:transform}
+.table{position:relative;border-radius:22px;box-shadow:0 16px 28px -6px rgba(30,12,4,.55),0 3px 8px rgba(30,12,4,.35)}
+#boardBg{position:absolute;top:0;left:0;inset:0;width:100%;height:100%;will-change:transform;pointer-events:none;border-radius:22px}
+#board{position:relative}
+#board{display:block;width:100%;aspect-ratio:732/500;height:auto;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+@media (orientation:portrait){.mid{width:100%}}
+@media (orientation:landscape) and (min-width:900px) and (min-height:600px){
+main.app{--th:64px;--rw:clamp(300px,31vw,420px);grid-template-columns:auto var(--rw);grid-template-rows:var(--th) 1fr;column-gap:12px;row-gap:6px;grid-auto-flow:row}
+main.app>aside:first-of-type{grid-column:1;grid-row:1;height:var(--th);overflow:visible;display:flex;flex-direction:row;align-items:center;gap:6px 14px;width:min(calc((var(--vh) - 16px - var(--sh) - var(--th) - 14px)*1.464),calc(100vw - var(--rw) - 52px),1300px);justify-self:center}
+main.app>aside:first-of-type .top{padding:0;flex:none}
+main.app>aside:first-of-type .msg{margin:0;flex:1 1 0;min-width:120px;min-height:0;font-size:12px;line-height:1.2;max-height:var(--th);overflow:hidden}
+main.app>aside:first-of-type .themes{margin:0;flex:none;display:flex;align-items:center;gap:6px}
+main.app>aside:first-of-type .tl{display:none}
+main.app>aside:first-of-type .tg{grid-template-columns:repeat(4,30px);gap:5px}
+main.app>aside:first-of-type .tg button{width:30px;height:30px}
+main.app>aside:first-of-type .pgrp{margin:0;flex:none;display:flex;align-items:center;gap:14px}
+main.app>aside:first-of-type .pgrp .pips{margin:0;flex:none}
+main.app>aside:first-of-type .pips .pr{display:inline-grid;margin:0 10px 0 0;vertical-align:top}
+main.app>aside:first-of-type .pips .ph{display:none}
+main.app>.mid{grid-column:1;grid-row:2;align-self:start;justify-self:center;width:min(calc((var(--vh) - 16px - var(--sh) - var(--th) - 14px)*1.464),calc(100vw - var(--rw) - 52px),1300px)}
+main.app>aside.right{grid-column:2;grid-row:1/3}
+main.app.noana{--rw:clamp(180px,22vw,280px)}
+}
+.strip{display:flex;flex-direction:column;gap:6px}
+.rowA,.rowB{display:flex;gap:6px;align-items:center}
+.rowB{justify-content:space-between}
+.btn{min-height:40px;padding:0 8px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-weight:800;font-size:14px}
+.rowA .btn{flex:1 1 0}.rowA #newg{flex:0 0 auto;padding:0 12px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.go{background:#ff6f59;border-color:#ff6f59;color:#fff}
+.btn.ok{background:#1fa37a;border-color:#1fa37a;color:#fff}
+.btn:focus-visible,.seg button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.sw{display:flex;align-items:center;gap:6px;font-weight:700;font-size:12.5px;line-height:1.1;min-height:40px;cursor:pointer;flex:0 1 auto}
+.sw input{position:absolute;opacity:0}
+.sw span{flex:none;width:34px;height:20px;border-radius:99px;background:var(--line);position:relative;transition:background .2s}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw input:checked+span{background:#1fa37a}.sw input:checked+span::after{transform:translateX(14px)}
+.sw input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
+.seg button{min-height:36px;padding:0 9px;font-size:12.5px;border:0;background:var(--card);color:var(--ink);font-weight:700}
+.seg button[aria-pressed=true]{background:var(--plum);color:#fff}
+.fine{color:var(--soft);font-size:13px;margin:6px 0 0}
+.sty{margin-top:12px;padding:10px 14px;border-radius:16px;border:2px dashed var(--line)}.sty summary{font:600 15px Fredoka,sans-serif;cursor:pointer;min-height:28px}
+.bob{animation:bob 1.3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px)}}
+.sbtn{cursor:pointer}
+.sbtn .bg{stroke:#fff;stroke-width:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.sbtn .ic{fill:none;stroke:#fff;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}.sbtn .ip{fill:#fff;stroke:none}
+.sbtn.bu .ic{stroke:#3b1d46}
+.sbtn.r .bg{fill:#1fa37a}.sbtn.s .bg{fill:#3d7bff}.sbtn.e .bg{fill:#e8591f}
+.sbtn.bu .bg{fill:#fff3e0;stroke:#3b1d46}
+.sbtn:focus-visible .bg{stroke:#ffd23f;stroke-width:4}
+.dring{fill:none;stroke:#fff;stroke-width:4}
+.dpill{fill:rgba(40,10,50,.88)}
+.dpt{font:600 15px Fredoka,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.dq{font:700 38px Fredoka,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.dhit{fill:transparent;pointer-events:all;cursor:pointer}
+.dhit:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.ck{transition:transform .45s cubic-bezier(.3,.75,.25,1),opacity .2s}
+.noanim .ck{transition:none}
+.ck .lift,.ck .cs{transform-box:fill-box;transform-origin:center}
+.ck.mv .lift{animation:lift .46s cubic-bezier(.3,.75,.25,1)}
+.ck.mv .cs{animation:shd .46s cubic-bezier(.3,.75,.25,1)}
+.fast .ck.mv .lift,.fast .ck.mv .cs{animation-duration:.12s}
+@keyframes lift{35%{transform:scale(1.22)}85%{transform:scale(1.04)}}
+@keyframes shd{35%{transform:translate(7px,10px) scale(1.14);opacity:.55}}
+.fast .ck{transition-duration:.11s,.05s}
+.src{fill:rgba(255,255,255,.14);stroke:#fff;stroke-width:3;animation:pulse 1.4s ease-in-out infinite}
+.aiend{fill:var(--aiH,#d67ae8);fill-opacity:.5;animation:pulse 1s ease-in-out infinite}
+.aimark{fill:var(--aiH,#ecb0f8);fill-opacity:.85;animation:pulse 1s ease-in-out infinite}
+.hw{fill:rgba(255,196,30,.58);animation:pulse 1.2s ease-in-out infinite}
+.hhalo{fill:rgba(255,210,63,.8);animation:pulse 1.2s ease-in-out infinite}
+.hmark{fill:rgba(255,210,63,.9);animation:pulse 1.2s ease-in-out infinite}
+.hlnb{stroke:rgba(40,10,50,.5);stroke-width:8;stroke-linecap:round}
+.hln{stroke:#ffd23f;stroke-width:4;stroke-linecap:round}
+.hhd{fill:#ffd23f;stroke:rgba(40,10,50,.5);stroke-width:2;stroke-linejoin:round}
+.cnt{font:700 18px Fredoka,sans-serif;fill:#fff;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.lbl{font:600 12px Fredoka,sans-serif;fill:#ffdcae;text-anchor:middle;dominant-baseline:central;opacity:.85}
+.hit{fill:transparent;pointer-events:all;cursor:pointer}
+@keyframes pulse{50%{opacity:.45}}
+</style>
+<div class="mid">
+<section class="table">
+<svg id="boardBg" viewBox="0 0 732 500" aria-hidden="true"><g id="gS"></g></svg>
+<svg id="board" viewBox="0 0 732 500" aria-label="Backgammon board">
+<defs>
+  <radialGradient id="gB" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#c4e2ff"/><stop offset=".32" stop-color="#4f8dff"/><stop offset=".72" stop-color="#2358d3"/><stop offset="1" stop-color="#112d7a"/></radialGradient>
+  <radialGradient id="gP" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f2b8ff"/><stop offset=".32" stop-color="#a542c4"/><stop offset=".72" stop-color="#6c2087"/><stop offset="1" stop-color="#32093d"/></radialGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".5"/></linearGradient>
+  <radialGradient id="dish" cx=".62" cy=".66" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>
+  <radialGradient id="spec" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="dW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f0f2f9"/><stop offset="1" stop-color="#d0d6e8"/></linearGradient>
+  <linearGradient id="dP" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b95bd6"/><stop offset=".5" stop-color="#7a2594"/><stop offset="1" stop-color="#47105a"/></linearGradient>
+  <linearGradient id="dHi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+  <radialGradient id="pipB" cx=".4" cy=".4" r=".7"><stop offset="0" stop-color="#0a1c66"/><stop offset=".6" stop-color="#1a3aa6"/><stop offset="1" stop-color="#5b82f0"/></radialGradient>
+  <radialGradient id="pipW" cx=".4" cy=".4" r=".7"><stop offset="0" stop-color="#cdb2dd"/><stop offset=".6" stop-color="#f0e3f7"/><stop offset="1" stop-color="#fff"/></radialGradient>
+</defs>
+<g id="gH"></g><g id="gA"></g><g id="gC"></g><g id="gL"></g><g id="gArr"></g><g id="gX"></g><g id="gD"></g>
+</svg>
+</section>
+<div class="strip">
+  <div class="rowA">
+    <button class="btn" id="undoT" hidden>Reset and replay my last move</button>
+    <button class="btn ok" id="auto" hidden>Auto play</button>
+    <button class="btn" id="newg">New game</button>
+  </div>
+  <div class="rowB">
+    <label class="sw"><input type="checkbox" id="anaT"><span></span>Analysis</label>
+    <label class="sw"><input type="checkbox" id="hintT"><span></span>Hint</label>
+    <label class="sw"><input type="checkbox" id="sndT"><span></span>Sound</label>
+    <label class="sw" id="longW" title="Weights the dice towards low numbers and fewer doubles for both sides, so the game runs long. Can only be changed before the first roll of a game."><input type="checkbox" id="longT"><span></span>Long game</label>
+    <div class="seg" role="group" aria-label="AI strength"><button data-l="casual">Easy</button><button data-l="strong">Hard</button></div>
+  </div>
+</div>
+</div>
+<aside class="side right">
+<style>
+.ana{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px;font-size:12.5px;line-height:1.4}
+.ana h2{font:600 14px Fredoka,sans-serif;margin:0 0 6px;color:var(--soft)}
+.hd{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}.hd p{margin:0;flex:1 1 140px}
+.vd{display:inline-block;font:600 15px Fredoka,sans-serif;color:#fff;border-radius:999px;padding:2px 12px}
+.v-best{background:#1fa37a}.v-good{background:#3b8be0}.v-inacc{background:#d99a0b}.v-mist{background:#ee6a2f}.v-blun{background:#d42f4c}
+.ana b{font-family:Fredoka,sans-serif;font-weight:600;overflow-wrap:anywhere}
+.ana p{margin:4px 0}.ana ul{margin:2px 0 0;padding-left:15px}.ana li{margin:3px 0}
+.meter{height:7px;border-radius:9px;background:var(--line);overflow:hidden;margin:8px 0 2px}.meter span{display:block;height:100%;background:linear-gradient(90deg,#1fa37a,#d99a0b,#d42f4c)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;row-gap:0;margin-top:8px}
+.bx{display:grid;grid-row:span var(--n);grid-template-rows:subgrid;border:2px solid var(--line);border-radius:12px;padding:8px;background:light-dark(#fff,#1f1328)}
+.bx h3,.bx2 h3{font:600 14px Fredoka,sans-serif;margin:0 0 4px}
+.bx .bt{padding-bottom:6px}.bx .lb{margin:6px 0 0;color:var(--soft);font-weight:700}
+.st{display:flex;justify-content:space-between;align-items:baseline;gap:6px;border-top:1px solid var(--line);padding:3px 4px;margin:0 -4px}
+.st span{color:var(--soft)}.st b{text-align:right}.st.df{background:rgba(31,163,122,.18);border-radius:6px}
+.pair2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.bx2{border:2px solid var(--line);border-radius:12px;padding:8px;background:light-dark(#fff,#1f1328)}
+.bx2.tipbox{background:rgba(255,111,89,.14)}.bx2 p{margin:0}
+.tops{margin:2px 0 0;padding-left:18px}.tops li{padding:2px 0}.tops li span{display:block;color:var(--soft);font-size:11.5px}.tops li.me b{color:#2f6bff}
+.ana small{display:block;color:var(--soft);margin-top:6px;font-size:11.5px}
+.mb{display:block;width:100%;height:auto;border-radius:8px}
+.pic{margin:2px 0 6px}
+.prof .g{margin:7px 0 9px}.gl{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:11.5px;color:var(--soft)}.gl b{font:600 13px Fredoka,sans-serif;color:var(--ink);text-align:center;flex:1}
+.gt{position:relative;height:16px;border-radius:99px;margin-top:3px;background:linear-gradient(90deg,#8fb1ff,#e8dcc4 50%,#ff9b86)}
+.gm{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;display:inline-block}
+.gm.you{top:27%;z-index:1;background:#ffd23f;border:2.5px solid #2b1638;box-shadow:0 1px 3px rgba(0,0,0,.35)}.gm.eng{top:73%;z-index:2;background:#111;border:2.5px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.pleg{display:flex;gap:14px;font-size:11.5px;color:var(--soft)}.pleg .gm{position:static;margin:0 3px 0 0;vertical-align:-3px;width:12px;height:12px}
+.psum{margin:8px 0 6px;font-size:13.5px}
+.phb{aspect-ratio:732/500;background:rgba(0,0,0,.05);border:2px dashed var(--line);border-radius:8px;margin:2px 0 6px}
+.ana.empty .bx,.ana.empty .bx2,.ana.empty .hd p{opacity:.55}
+.vd.v-none{background:var(--line);color:var(--soft)}
+#stats ul{margin:6px 0 0;padding-left:18px}#stats li{margin:3px 0}#stats h4{margin:8px 0 0;font:600 14px Fredoka,sans-serif;color:var(--ink)}
+.pic.same{display:flex;align-items:center;justify-content:center;min-height:90px;font:600 18px Fredoka,sans-serif;color:var(--soft);text-align:center}
+.chips{list-style:none;margin:0;padding:0 0 2px;display:flex;flex-direction:column;gap:3px}
+.chips li{display:flex;align-items:center;gap:6px;font-size:12px;line-height:1.2}
+.ic{flex:none;width:12px;height:12px;display:inline-block}
+.ic.hit{background:#ff3b30;clip-path:polygon(50% 0,62% 32%,98% 35%,70% 57%,80% 92%,50% 72%,20% 92%,30% 57%,2% 35%,38% 32%)}
+.ic.made{background:#4fe39b;border-radius:3px}.ic.lost{background:#9a8a9f;border-radius:3px}
+.ic.risk{background:#ff3b30;border-radius:50%}.ic.safe{background:#1fa37a;border-radius:50%}
+.tip{background:rgba(255,111,89,.12);border-radius:12px;padding:10px 12px}
+@media not all and (min-width:900px) and (min-height:600px){
+.top h1,#msg{display:none}
+.themes{margin:2px 2px 0}.tl{display:none}
+.tg{grid-template-columns:repeat(4,24px);gap:3px}.tg button{width:24px;height:24px;border-width:3px}
+.who{font-size:11px;gap:3px;white-space:nowrap}.who>span{white-space:nowrap}
+.pips .ph{white-space:nowrap;font-size:11px}
+.pr{grid-template-columns:10px auto 1fr;white-space:nowrap}.pr b{display:none}.pr .pn{font-size:16px}.pr small{grid-column:auto;font-size:10px}
+.rowB{flex-wrap:wrap;gap:0 12px;justify-content:flex-start}.sw{white-space:nowrap;font-size:12px;gap:5px;min-height:32px;flex:none}.themes{margin-left:4px}
+}
+</style>
+<section class="ana" id="ana" hidden></section>
+<details class="sty" id="statsD"><summary>My stats and style</summary><div class="fine" id="stats"></div><p class="fine" style="margin-top:8px">Saved only in this browser, on this device. Nobody else can see it.</p><button class="btn" id="resetS" style="margin-top:6px">Reset my stats</button></details>
+</aside>
+</main>
+
+<script>window.addEventListener("error", (e) => {
+  try {
+    if (document.getElementById("errbox")) return;
+    const d = document.createElement("div");
+    d.id = "errbox";
+    d.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff3f0;border:2px solid #c0392b;border-radius:10px;padding:10px;font:13px sans-serif;color:#600";
+    d.textContent = "Sorry, something went wrong: " + (e.message || "error") + " (line " + (e.lineno || "?") + "). Please tell Claude this message.";
+    document.body.appendChild(d);
+  } catch (_) {
+  }
+});
+{
+  let rnd2 = function() {
+    if (!LONG) return Math.floor(cr() * 6) + 1;
+    const pick = () => {
+      let r = cr() * 100, i = 0;
+      while (i < 5 && r >= LW[i]) {
+        r -= LW[i];
+        i++;
+      }
+      return i + 1;
+    };
+    let v = pick();
+    if (rndPar === 1 && v === rndPrev && cr() < 0.75) v = pick();
+    rndPar ^= 1;
+    rndPrev = v;
+    return v;
+  }, canStep2 = function(s, p, from, d) {
+    const me = s[p], op = s[1 - p];
+    if (me[from] <= 0) return null;
+    if (me[24] > 0 && from !== 24) return null;
+    const to = from - d;
+    if (to >= 0) {
+      if (op[23 - to] >= 2) return null;
+      return { from, to, d, hit: op[23 - to] === 1 };
+    }
+    for (let i = 6; i < 25; i++) if (me[i]) return null;
+    if (to < -1) {
+      for (let i = from + 1; i < 6; i++) if (me[i]) return null;
+    }
+    return { from, to: -1, d, hit: false };
+  }, applyStep2 = function(s, p, m) {
+    const n = clone(s);
+    n[p][m.from]--;
+    if (m.to >= 0) {
+      n[p][m.to]++;
+      if (m.hit) {
+        n[1 - p][23 - m.to]--;
+        n[1 - p][24]++;
+      }
+    }
+    return n;
+  }, stepsFor2 = function(s, p, d) {
+    const out = [], me = s[p];
+    if (me[24] > 0) {
+      const m = canStep2(s, p, 24, d);
+      if (m) out.push(m);
+      return out;
+    }
+    for (let i = 0; i < 24; i++) if (me[i] > 0) {
+      const m = canStep2(s, p, i, d);
+      if (m) out.push(m);
+    }
+    return out;
+  }, allPlays2 = function(s, p, dice) {
+    const res = [], seen = /* @__PURE__ */ new Set();
+    const rec = (st, rem, seq) => {
+      const k = key(st) + "#" + rem.join();
+      if (seen.has(k)) return;
+      seen.add(k);
+      let moved = false;
+      for (const d of new Set(rem)) {
+        const r2 = rem.slice();
+        r2.splice(r2.indexOf(d), 1);
+        for (const m of stepsFor2(st, p, d)) {
+          moved = true;
+          rec(applyStep2(st, p, m), r2, seq.concat([m]));
+        }
+      }
+      if (!moved) res.push({ seq, st });
+    };
+    rec(s, dice.slice().sort((a, b) => b - a), []);
+    let max = 0;
+    for (const r of res) max = Math.max(max, r.seq.length);
+    let f = res.filter((r) => r.seq.length === max);
+    if (max === 1 && dice.length === 2 && dice[0] !== dice[1]) {
+      const hi = Math.max(dice[0], dice[1]);
+      const g = f.filter((r) => r.seq[0].d === hi);
+      if (g.length) f = g;
+    }
+    const map = /* @__PURE__ */ new Map();
+    for (const r of f) {
+      const k = key(r.st);
+      if (!map.has(k)) map.set(k, r);
+    }
+    return [...map.values()];
+  }, maxDepth2 = function(st, p, rem) {
+    let best = 0;
+    for (const d of new Set(rem)) {
+      const r2 = rem.slice();
+      r2.splice(r2.indexOf(d), 1);
+      for (const m of stepsFor2(st, p, d)) {
+        const v = 1 + maxDepth2(applyStep2(st, p, m), p, r2);
+        if (v > best) best = v;
+        if (best === rem.length) return best;
+      }
+    }
+    return best;
+  }, shotInfo2 = function(me, op, homeO, hits) {
+    let any = false;
+    for (let i = 0; i < 24; i++) if (me[i] === 1) {
+      any = true;
+      break;
+    }
+    if (!any) return { cost: 0, shots: 0 };
+    const cost = (x) => x >= 0 && x < 24 && me[x] === 1 ? (hits && hits.add(x), 6 + 0.45 * (x + 1) + 2 * homeO) : 0;
+    const blk = (x) => x > 23 || me[x] >= 2;
+    const src = [];
+    for (let j = 0; j < 24; j++) if (op[j] > 0) src.push(23 - j);
+    const bar = op[24];
+    let tot = 0, shots = 0;
+    for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) {
+      let v = 0;
+      if (a === b) {
+        if (bar) {
+          if (!blk(a - 1)) {
+            const n = Math.max(1, 5 - bar);
+            for (let t = 1; t <= n; t++) {
+              const q = -1 + t * a;
+              if (blk(q)) break;
+              v = Math.max(v, cost(q));
+            }
+          }
+        } else for (const k of src) for (let t = 1; t <= 4; t++) {
+          const q = k + t * a;
+          if (blk(q)) break;
+          v = Math.max(v, cost(q));
+        }
+      } else if (bar) {
+        const ea = !blk(a - 1), eb = !blk(b - 1);
+        if (ea) v = Math.max(v, cost(a - 1));
+        if (eb) v = Math.max(v, cost(b - 1));
+        if (bar === 1) {
+          if (ea) {
+            for (const k of src.concat([a - 1])) if (!blk(k + b)) v = Math.max(v, cost(k + b));
+          }
+          if (eb) {
+            for (const k of src.concat([b - 1])) if (!blk(k + a)) v = Math.max(v, cost(k + a));
+          }
+        }
+      } else for (const k of src) {
+        v = Math.max(v, cost(k + a), cost(k + b));
+        if (!blk(k + a) || !blk(k + b)) v = Math.max(v, cost(k + a + b));
+      }
+      if (v > 0) {
+        tot += v;
+        shots++;
+      }
+    }
+    return { cost: tot / 36, shots };
+  }, evaluate2 = function(s, p) {
+    const me = s[p], op = s[1 - p];
+    let pm = 25 * me[24], po = 25 * op[24];
+    for (let i = 0; i < 24; i++) {
+      pm += (i + 1) * me[i];
+      po += (i + 1) * op[i];
+    }
+    const offM = offCount(me), offO = offCount(op), made = [];
+    for (let i = 0; i < 24; i++) if (me[i] >= 2) made.push(i);
+    let myMax = -1, opMax = -1;
+    for (let i = 24; i >= 0; i--) if (me[i]) {
+      myMax = i;
+      break;
+    }
+    for (let i = 24; i >= 0; i--) if (op[i]) {
+      opMax = i;
+      break;
+    }
+    let blots = 0, back = 0;
+    for (let i = 0; i < 24; i++) {
+      if (me[i] === 1) blots++;
+      if (i >= 18) back += me[i];
+    }
+    back += me[24];
+    const st = { made, shots: 0, L: 0, oppBar: op[24], stack: 0, race: false, blots, back, pip: pm, off: offM, homeM: 0, homeO: 0, bar: me[24] };
+    for (let i = 0; i < 24; i++) if (me[i] > 3) st.stack += me[i] - 3;
+    if (offM === 15) return { total: 500, st };
+    if (myMax + opMax < 23) {
+      st.race = true;
+      let gaps = 0;
+      if (myMax < 6) {
+        for (let i = 0; i < myMax; i++) if (!me[i]) gaps++;
+      }
+      return { total: po - pm - 2.2 * (15 - offM) + 2.2 * (15 - offO) - 0.6 * gaps - 0.3 * st.stack, st };
+    }
+    let homeM = 0, homeO = 0;
+    for (let i = 0; i < 6; i++) {
+      if (me[i] >= 2) homeM++;
+      if (op[i] >= 2) homeO++;
+    }
+    st.homeM = homeM;
+    st.homeO = homeO;
+    let pts = 0;
+    for (const i of made) pts += PV[i];
+    let L = 0, run = 0;
+    for (let i = 0; i < 24; i++) {
+      if (me[i] >= 2) {
+        run++;
+        if (run > L) L = run;
+      } else run = 0;
+    }
+    st.L = L;
+    const prime = L >= 3 ? (L - 2) * (L - 2) * 2.2 : 0;
+    const bar = -me[24] * (4 + 2.5 * homeO) + op[24] * (4 + 2.5 * homeM) + (homeM === 6 && op[24] ? 12 : 0);
+    const sh = shotInfo2(me, op, homeO);
+    st.shots = sh.shots;
+    return { total: po - pm + pts + prime + bar - sh.cost - 0.6 * st.stack, st };
+  }, ply22 = function(st, p) {
+    const q = 1 - p;
+    let sum = 0;
+    for (let a = 1; a <= 6; a++) for (let b = a; b <= 6; b++) {
+      const w = a === b ? 1 : 2;
+      const pl = allPlays2(st, q, a === b ? [a, a, a, a] : [b, a]);
+      let best = -1e9;
+      for (const r of pl) {
+        const v = evaluate2(r.st, q).total;
+        if (v > best) best = v;
+      }
+      sum -= best * w;
+    }
+    return sum / 36;
+  }, note2 = function(seq, o) {
+    if (!seq.length) return "no move";
+    const nm = (i) => i === 24 ? "bar" : i < 0 ? "off" : String(o ? 24 - i : i + 1);
+    const ch = [];
+    for (const m of seq) {
+      let c = null;
+      for (let j = ch.length - 1; j >= 0; j--) if (ch[j].end === m.from) {
+        c = ch[j];
+        break;
+      }
+      if (c) {
+        c.pts.push([m.to, m.hit]);
+        c.end = m.to;
+      } else ch.push({ pts: [[m.from, false], [m.to, m.hit]], end: m.to });
+    }
+    const strs = ch.map((c) => c.pts.map((q, j) => j === 0 || j === c.pts.length - 1 || q[1] ? nm(q[0]) + (q[1] ? "*" : "") : null).filter(Boolean).join("/"));
+    const cnt = /* @__PURE__ */ new Map();
+    for (const x of strs) cnt.set(x, (cnt.get(x) || 0) + 1);
+    return [...cnt].map(([x, n]) => n > 1 ? `${x}(${n})` : x).join(" ");
+  }, applyTheme2 = function(k) {
+    TH = THEMES[k] || THEMES.classic;
+    const r = document.documentElement.style, Y = TH.you, A = TH.ai;
+    r.setProperty("--you", Y[1]);
+    r.setProperty("--ai", A[1]);
+    r.setProperty("--aiH", A[0]);
+    r.setProperty("--youS", TH.youS);
+    r.setProperty("--aiS", TH.aiS);
+    r.setProperty("--aiD", TH.aiD);
+    ["y0", "y1", "y2"].forEach((n, i) => r.setProperty("--" + n, Y[i]));
+    ["a0", "a1", "a2"].forEach((n, i) => r.setProperty("--" + n, A[i]));
+    const st = (id, cols) => {
+      const e = document.getElementById(id);
+      if (e) [...e.children].forEach((c, i) => c.setAttribute("stop-color", cols[i]));
+    };
+    st("gB", Y);
+    st("gP", A);
+    st("dP", [A[1], A[2], A[3]]);
+    st("pipB", TH.pip);
+    document.querySelectorAll("#themeG button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.t === k));
+    if (drawn) drawStatic2();
+    if (typeof ui2 === "function" && typeof phase !== "undefined") ui2();
+  }, drawStatic2 = function() {
+    gX.innerHTML = "";
+    const G = $("#gS"), L = F + 6 * PW, R0 = L + BW, fh = H - 2 * F, fw = 6 * PW;
+    const pts = [];
+    for (let p = 1; p <= 24; p++) {
+      const g = pg(p), l = g.x - PW / 2 + 3, r = g.x + PW / 2 - 3, tip = g.y0 + g.dir * LEN, k = (g.c + (g.top ? 0 : 1)) % 2;
+      pts.push(`<polygon points="${l},${g.y0} ${r},${g.y0} ${g.x},${tip}" fill="url(#pt${k}${g.top ? "" : "b"})" stroke="rgba(0,0,0,.28)" stroke-width="1"/>`);
+      pts.push(`<line x1="${l + 1.5}" y1="${g.y0}" x2="${g.x}" y2="${tip}" stroke="rgba(255,255,255,.18)" stroke-width="1"/>`);
+    }
+    const lbl = [];
+    for (let p = 1; p <= 24; p++) {
+      const g = pg(p), y = g.top ? F / 2 : H - F / 2;
+      lbl.push(`<text x="${g.x + 0.8}" y="${y + 0.8}" class="lbl" style="fill:#3a1a08;opacity:.7">${p}</text><text x="${g.x}" y="${y}" class="lbl">${p}</text>`);
+    }
+    const felts = [[F], [R0]].map(([x]) => `<rect x="${x}" y="${F}" width="${fw}" height="${fh}" rx="6"`);
+    G.innerHTML = `<defs>
+  <linearGradient id="wd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${TH.frame[0]}"/><stop offset=".55" stop-color="${TH.frame[1]}"/><stop offset="1" stop-color="${TH.frame[2]}"/></linearGradient>
+  <linearGradient id="bev" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd9a8" stop-opacity=".7"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>
+  <radialGradient id="fl" cx=".5" cy=".5" r=".8"><stop offset="0" stop-color="${TH.felt[0]}"/><stop offset=".7" stop-color="${TH.felt[1]}"/><stop offset="1" stop-color="${TH.felt[2]}"/></radialGradient>
+  <linearGradient id="br" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbe3a0"/><stop offset=".5" stop-color="#c99a3c"/><stop offset="1" stop-color="#7a5418"/></linearGradient>
+  <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="pt0" x1=".5" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="${TH.pA[0]}"/><stop offset="1" stop-color="${TH.pA[1]}"/></linearGradient>
+  <linearGradient id="pt0b" x1=".5" y1="1" x2=".5" y2="0"><stop offset="0" stop-color="${TH.pA[0]}"/><stop offset="1" stop-color="${TH.pA[1]}"/></linearGradient>
+  <linearGradient id="pt1" x1=".5" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="${TH.pB[0]}"/><stop offset="1" stop-color="${TH.pB[1]}"/></linearGradient>
+  <linearGradient id="pt1b" x1=".5" y1="1" x2=".5" y2="0"><stop offset="0" stop-color="${TH.pB[0]}"/><stop offset="1" stop-color="${TH.pB[1]}"/></linearGradient>
+  <filter id="gr" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006 .18" numOctaves="4" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 .16 0 0 0 0 .07 0 0 0 0 .02 0 0 0 1.5 -.55"/></filter>
+  <filter id="gr2" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".01 .5" numOctaves="3" seed="5"/><feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 .78 0 0 0 0 .52 0 0 0 1.2 -.62"/></filter>
+  <filter id="fn" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="2"/><feColorMatrix type="matrix" values="0 0 0 0 .04 0 0 0 0 .2 0 0 0 0 .18 0 0 0 .9 -.25"/></filter>
+  <filter id="bl" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="4"/></filter>
+  <clipPath id="cR"><rect width="${W}" height="${H}" rx="22"/></clipPath>
+  <clipPath id="cF"><rect x="${F}" y="${F}" width="${fw}" height="${fh}" rx="6"/><rect x="${R0}" y="${F}" width="${fw}" height="${fh}" rx="6"/><rect x="${TRX - TW / 2}" y="${F}" width="${TW}" height="${fh}" rx="8"/></clipPath>
+  </defs>
+  <g clip-path="url(#cR)"><rect width="${W}" height="${H}" fill="url(#wd)"/><rect width="${W}" height="${H}" filter="url(#gr)" opacity=".6"/><rect width="${W}" height="${H}" filter="url(#gr2)" opacity=".28"/></g>
+  <rect x="1.5" y="1.5" width="${W - 3}" height="${H - 3}" rx="21" fill="none" stroke="url(#bev)" stroke-width="3"/>
+  <rect x="${L}" y="0" width="${BW}" height="${H}" fill="rgba(0,0,0,.16)"/>
+  <rect x="${L}" y="${F}" width="1.5" height="${fh}" fill="rgba(0,0,0,.5)"/><rect x="${L + BW - 1.5}" y="${F}" width="1.5" height="${fh}" fill="rgba(255,225,180,.22)"/>
+  ${[F, R0].map((x) => `<rect x="${x - 3}" y="${F - 3}" width="${fw + 6}" height="${fh + 6}" rx="8" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="3"/><rect x="${x - 4.5}" y="${F - 4.5}" width="${fw + 9}" height="${fh + 9}" rx="9" fill="none" stroke="rgba(255,220,170,.16)" stroke-width="1.2"/>`).join("")}
+  <rect x="${TRX - TW / 2 - 3}" y="${F - 3}" width="${TW + 6}" height="${fh + 6}" rx="10" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="3"/>
+  <rect x="${F}" y="${F}" width="${fw}" height="${fh}" rx="6" fill="url(#fl)"/><rect x="${R0}" y="${F}" width="${fw}" height="${fh}" rx="6" fill="url(#fl)"/>
+  <rect x="${TRX - TW / 2}" y="${F}" width="${TW}" height="${fh}" rx="8" fill="${TH.felt[2]}"/>
+  <g clip-path="url(#cF)"><rect width="${W}" height="${H}" filter="url(#fn)" opacity=".5"/></g>
+  ${pts.join("")}
+  <g clip-path="url(#cF)" opacity=".6">${[F, R0].map((x) => `<rect x="${x}" y="${F}" width="${fw}" height="${fh}" rx="6" fill="none" stroke="#000" stroke-width="10" filter="url(#bl)"/>`).join("")}<rect x="${TRX - TW / 2}" y="${F}" width="${TW}" height="${fh}" rx="8" fill="none" stroke="#000" stroke-width="12" filter="url(#bl)"/></g>
+  <rect x="${TRX - TW / 2}" y="${H / 2 - 1}" width="${TW}" height="2" fill="rgba(255,220,174,.35)"/>
+  ${[F + 5, H - F - 5 - 34].map((y) => `<g><rect x="${BARX - 12}" y="${y}" width="24" height="34" rx="4" fill="url(#br)" stroke="#5a3b0c" stroke-width="1"/><circle cx="${BARX}" cy="${y + 9}" r="2.6" fill="#6b4a14"/><circle cx="${BARX}" cy="${y + 25}" r="2.6" fill="#6b4a14"/><circle cx="${BARX - 0.7}" cy="${y + 8.3}" r="1" fill="#f6e2a0"/><circle cx="${BARX - 0.7}" cy="${y + 24.3}" r="1" fill="#f6e2a0"/></g>`).join("")}
+  ${lbl.join("")}
+  <rect width="${W}" height="${H}" rx="22" fill="url(#sheen)"/>`;
+    gX.innerHTML = "";
+    for (let p = 1; p <= 24; p++) {
+      const g = pg(p);
+      rr(g.x - PW / 2, g.top ? F : H / 2, PW, H / 2 - F, { class: "hit", "data-loc": "p" + p }, gX);
+    }
+    rr(BARX - BW / 2, F, BW, H - 2 * F, { class: "hit", "data-loc": "bar" }, gX);
+    rr(TRX - TW / 2 - 10, F, TW + 20, H - 2 * F, { class: "hit", "data-loc": "tray" }, gX);
+  }, slotXY2 = function(kind, o, pt, k, n) {
+    if (kind === "p") {
+      const g = pg(pt), sp = Math.min(2 * RR, (LEN - 2 * RR) / Math.max(1, n - 1));
+      return [g.x, g.y0 + g.dir * (RR + k * sp)];
+    }
+    if (kind === "b") {
+      const half = H / 2 - F - 10, sp = Math.min(2 * RR, (half - 2 * RR) / Math.max(1, n - 1));
+      return o === 1 ? [BARX, H / 2 - 10 - RR - k * sp] : [BARX, H / 2 + 10 + RR + k * sp];
+    }
+    return o === 0 ? [TRX, H - F - 10 - k * 12] : [TRX, F + 10 + k * 12];
+  }, slp2 = function(kind, o, pt, k, n) {
+    return kind === "o" ? slotXY2(kind, o, pt, k, n) : slotXY2(kind, o, pt, Math.min(k, 4), Math.min(n, 5));
+  }, resetCheckers2 = function() {
+    gC.innerHTML = "";
+    CK = [];
+    ORD = 0;
+    for (const o of [0, 1]) pos[o].forEach((n, i) => {
+      for (let j = 0; j < n; j++) {
+        const g = el("g", { class: "ck" }, gC);
+        el("ellipse", { class: "cs", cx: 1.5, cy: 3.5, rx: RR, ry: RR - 1, fill: "rgba(0,0,0,.4)" }, g);
+        const L = el("g", { class: "lift" }, g);
+        el("circle", { r: RR, fill: o ? "url(#gP)" : "url(#gB)", style: "stroke:var(--" + (o ? "aiS" : "youS") + ")", "stroke-width": 1 }, L);
+        el("circle", { r: RR - 1.8, fill: "none", stroke: "url(#rim)", "stroke-width": 2.6 }, L);
+        el("circle", { r: 14, fill: "none", stroke: "rgba(0,0,0,.3)", "stroke-width": 1.8 }, L);
+        el("circle", { r: 12.2, fill: "url(#dish)" }, L);
+        el("ellipse", { cx: -6.5, cy: -8.5, rx: 8.5, ry: 4, transform: "rotate(-38 -6.5 -8.5)", fill: "url(#spec)" }, L);
+        g.addEventListener("animationend", (e) => {
+          if (e.target.classList.contains("lift")) g.classList.remove("mv");
+        });
+        CK.push({ o, i, ord: ++ORD, g });
+      }
+    });
+  }, groupKey2 = function(c) {
+    return c.i === 24 ? "b" + c.o : c.i < 0 ? "o" + c.o : "p" + (c.o ? 24 - c.i : c.i + 1);
+  }, layout2 = function(instant) {
+    if (instant) svg.classList.add("noanim");
+    const groups = {};
+    for (const c of CK) (groups[groupKey2(c)] = groups[groupKey2(c)] || []).push(c);
+    gL.innerHTML = "";
+    for (const k in groups) {
+      const arr = groups[k].sort((a, b) => a.ord - b.ord), n = arr.length, kind = k[0], v = +k.slice(1);
+      arr.forEach((c, j) => {
+        const [x, y] = slp2(kind, kind === "p" ? c.o : v, v, j, n), [X, Y] = T(x, y);
+        const sc = kind === "o" ? portrait ? " scale(.28,1)" : " scale(1,.28)" : "";
+        const tf = `translate(${X}px,${Y}px)${sc}`;
+        if (c.g._t !== void 0 && c.g._t !== tf && !instant) {
+          c.g.classList.remove("mv");
+          gC.appendChild(c.g);
+          void c.g.getBoundingClientRect();
+          c.g.classList.add("mv");
+        }
+        c.g._t = tf;
+        c.g.style.transform = tf;
+        c.g.style.opacity = kind !== "o" && j >= 5 ? 0 : 1;
+        if (kind !== "o" && n > 5 && j === 4) {
+          el("text", { x: X, y: Y, class: "cnt" }, gL).textContent = n;
+        }
+      });
+    }
+    if (instant) {
+      svg.getBoundingClientRect();
+      requestAnimationFrame(() => svg.classList.remove("noanim"));
+    }
+  }, loadDice2 = function() {
+    try {
+      const bin = atob(DICE_MP3), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      const r = AC.decodeAudioData(u.buffer, (b) => {
+        DB = b;
+      }, () => {
+      });
+      if (r && r.catch) r.catch(() => {
+      });
+    } catch (e) {
+    }
+  }, ac2 = function() {
+    if (!AC) {
+      try {
+        AC = new (window.AudioContext || window.webkitAudioContext)();
+        loadDice2();
+      } catch (e) {
+        return null;
+      }
+    }
+    if (AC.state === "suspended") AC.resume().catch(() => {
+    });
+    return AC;
+  }, noise2 = function() {
+    if (!NB) {
+      NB = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
+      const d = NB.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return NB;
+  }, burst2 = function(t, f, q, dur, vol, type) {
+    const s = AC.createBufferSource();
+    s.buffer = noise2();
+    const fl = AC.createBiquadFilter();
+    fl.type = type || "bandpass";
+    fl.frequency.value = f;
+    fl.Q.value = q;
+    const g = AC.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(1e-3, t + dur);
+    s.connect(fl).connect(g).connect(AC.destination);
+    s.start(t, Math.random() * 0.3);
+    s.stop(t + dur + 0.02);
+  }, tone2 = function(t, f, dur, vol, type, f2) {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || "sine";
+    o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(1e-4, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 8e-3);
+    g.gain.exponentialRampToValueAtTime(1e-4, t + dur);
+    o.connect(g).connect(AC.destination);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }, scrape2 = function(t, dur) {
+    const src = AC.createBufferSource();
+    src.buffer = noise2();
+    src.loop = true;
+    const bp = AC.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(1500, t);
+    bp.frequency.linearRampToValueAtTime(2600, t + dur * 0.5);
+    bp.frequency.linearRampToValueAtTime(1900, t + dur);
+    const hp = AC.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 700;
+    const g = AC.createGain();
+    g.gain.setValueAtTime(0, t);
+    const step = 0.011, n = Math.floor(dur / step);
+    for (let i = 0; i < n; i++) {
+      const x = i / n, env = Math.min(1, x * 8) * Math.min(1, (1 - x) * 5), slip = Math.random() < 0.22 ? 0.25 : 0.7 + Math.random() * 0.6;
+      g.gain.linearRampToValueAtTime(0.16 * env * slip, t + (i + 1) * step);
+    }
+    g.gain.linearRampToValueAtTime(0, t + dur + 0.02);
+    src.connect(bp).connect(hp).connect(g).connect(AC.destination);
+    src.start(t, Math.random() * 0.2);
+    src.stop(t + dur + 0.05);
+    const lo = AC.createBufferSource();
+    lo.buffer = noise2();
+    lo.loop = true;
+    const lp = AC.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 380;
+    const g2 = AC.createGain();
+    g2.gain.setValueAtTime(0, t);
+    g2.gain.linearRampToValueAtTime(0.05, t + dur * 0.25);
+    g2.gain.linearRampToValueAtTime(0, t + dur);
+    lo.connect(lp).connect(g2).connect(AC.destination);
+    lo.start(t, Math.random() * 0.2);
+    lo.stop(t + dur + 0.05);
+  }, moveChecker2 = function(o, m) {
+    sfx.move(m.to < 0 ? "off" : m.hit ? "hit" : "move");
+    let c = null;
+    for (const x of CK) if (x.o === o && x.i === m.from && (!c || x.ord > c.ord)) c = x;
+    if (!c) return;
+    c.i = m.to < 0 ? -1 : m.to;
+    c.ord = ++ORD;
+    if (m.hit) {
+      const t = 23 - m.to;
+      let h = null;
+      for (const x of CK) if (x.o === 1 - o && x.i === t) {
+        h = x;
+        break;
+      }
+      if (h) {
+        h.i = 24;
+        h.ord = ++ORD;
+      }
+    }
+  }, syncTo2 = function(target) {
+    for (const o of [0, 1]) {
+      const want = /* @__PURE__ */ new Map(), lists = /* @__PURE__ */ new Map(), spare = [];
+      for (let i = -1; i <= 24; i++) {
+        want.set(i, i < 0 ? offCount(target[o]) : target[o][i]);
+        lists.set(i, []);
+      }
+      for (const c of CK) if (c.o === o) lists.get(c.i).push(c);
+      for (let i = -1; i <= 24; i++) {
+        const l = lists.get(i).sort((x, y) => x.ord - y.ord);
+        while (l.length > want.get(i)) spare.push(l.pop());
+      }
+      for (let i = -1; i <= 24; i++) {
+        const l = lists.get(i);
+        while (l.length < want.get(i)) {
+          const c = spare.pop();
+          c.i = i;
+          c.ord = ++ORD;
+          l.push(c);
+        }
+      }
+    }
+    layout2();
+  }, drawDice2 = function() {
+    if (!dgrp) {
+      dgrp = el("g", {}, gD);
+      dgrp.style.transition = "none";
+      dgrp.dataset.fresh = "1";
+    }
+    if (!DS) {
+      dgrp.innerHTML = "";
+      return;
+    }
+    const L = DS.pos === "L", n = DS.dice.length, sp = n > 2 ? 56 : L ? 70 : 120, cx = L ? 164 : 472, half = DSZ / 2;
+    dgrp.style.transform = `translate(${cx}px,250px)`;
+    if (dgrp.dataset.fresh) {
+      dgrp.getBoundingClientRect();
+      dgrp.style.transition = "transform .55s cubic-bezier(.3,.75,.25,1)";
+      delete dgrp.dataset.fresh;
+    }
+    dgrp.innerHTML = "";
+    const G = dgrp;
+    if (DS.tap) {
+      const w = (n - 1) * sp + DSZ + 8;
+      el("rect", { x: -w / 2, y: -half - 6, width: w, height: DSZ + 12, class: "dhit", tabindex: 0, role: "button", "aria-label": DS.tap.label, "data-act": DS.tap.act }, G);
+    }
+    DS.dice.forEach((d, i) => {
+      const x = (i - (n - 1) / 2) * sp + d.dx, y = d.dy, lf = d.lift || 0, sc = (d.used ? 0.86 : 1) * (1 + 0.3 * lf);
+      el("ellipse", { cx: x + 3 + 8 * lf, cy: y + half * 0.62 + 4 + 10 * lf, rx: half * (0.95 + 0.12 * lf), ry: half * 0.5, fill: `rgba(0,0,0,${(0.36 - 0.18 * lf).toFixed(2)})`, opacity: d.used ? 0.3 : 1, "pointer-events": "none" }, G);
+      const g = el("g", { transform: `translate(${x},${y}) rotate(${d.ang.toFixed(1)}) scale(${sc.toFixed(3)})`, opacity: d.used ? 0.32 : 1, "pointer-events": "none" }, G);
+      const bob = el("g", DS.idle ? { class: "bob", style: `animation-delay:${i * 0.25}s` } : {}, g);
+      el("rect", { x: -half, y: -half + 3.5, width: DSZ, height: DSZ, rx: 10, style: d.o ? "fill:var(--aiD)" : "fill:#a3abc2" }, bob);
+      el("rect", { x: -half, y: -half, width: DSZ, height: DSZ, rx: 10, fill: d.o ? "url(#dP)" : "url(#dW)", stroke: d.o ? "rgba(20,0,30,.6)" : "rgba(70,60,90,.45)", "stroke-width": 1.2 }, bob);
+      el("rect", { x: -half + 2, y: -half + 2, width: DSZ - 4, height: DSZ - 4, rx: 8, fill: "none", stroke: "url(#dHi)", "stroke-width": 1.6 }, bob);
+      el("ellipse", { cx: -half * 0.38, cy: -half * 0.52, rx: half * 0.5, ry: half * 0.2, transform: "rotate(-24)", fill: "url(#spec)", opacity: 0.7 }, bob);
+      if (d.v) for (const k of PIPS[d.v]) el("circle", { cx: PC[k][0] * 14, cy: PC[k][1] * 14, r: 5.4, fill: d.o ? "url(#pipW)" : "url(#pipB)" }, bob);
+      if (d.act) el("rect", { x: -half - 4, y: -half - 4, width: DSZ + 8, height: DSZ + 8, rx: 14, class: "dring" }, bob);
+    });
+    const B = DS.btns;
+    if (!B) return;
+    const ICONS = {
+      roll: (g) => {
+        const d = el("g", { transform: "rotate(-14)" }, g);
+        el("path", { d: "M-8 -12H8Q12 -12 12 -8V8Q12 12 8 12H-8Q-12 12 -12 8V-8Q-12 -12 -8 -12Z", class: "ic" }, d);
+        for (const [a, b] of [[-5, -5], [0, 0], [5, 5]]) el("circle", { cx: a, cy: b, r: 2.4, class: "ip" }, d);
+      },
+      swap: (g) => {
+        el("path", { d: "M-13 -6H11M5 -12l7 6-7 6M13 7H-11M-5 1l-7 6 7 6", class: "ic" }, g);
+      },
+      end: (g) => {
+        el("path", { d: "M-12 1l8 9L13 -9", class: "ic" }, g);
+      },
+      undo: (g) => {
+        el("path", { d: "M-10 -11l-5 8 9 1M-13 -3C-8 -14 10 -13 11 0 12 11 -2 15 -9 8", class: "ic" }, g);
+      },
+      new: (g) => {
+        el("path", { d: "M10 -4A11 11 0 1 0 11 4M12 -13v9H3", class: "ic" }, g);
+      }
+    };
+    const btn = (act3, x, y, w, h, icon, cls, label) => {
+      const g = el("g", { class: "sbtn " + cls, "data-act": act3, tabindex: 0, role: "button", "aria-label": label, transform: `translate(${x},${y})` }, G);
+      el("title", {}, g).textContent = label;
+      el("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: 12, class: "bg" }, g);
+      ICONS[icon](el("g", { transform: "scale(1.3)" }, g));
+    };
+    if (B.mid) {
+      const m = B.mid;
+      if (n > 2) btn(m.act, 0, half + 30, 96, 34, m.ic, m.cls, m.label);
+      else btn(m.act, 0, 0, 62, 46, m.ic, m.cls, m.label);
+    }
+    if (B.undo) {
+      const w = n > 2 ? 50 : 58;
+      btn("undo", (n - 1) / 2 * sp + half + 8 + w / 2, 0, w, 34, "undo", "bu", "Undo last checker move");
+    }
+  }, setDice2 = function(dice, pos2, btns, idle) {
+    const m = btns && btns.mid;
+    DS = { dice, pos: pos2, btns, idle: !!idle, tap: m && (m.act === "roll" || m.act === "swap") ? m : null };
+    drawDice2();
+  }, showDice2 = function(vals, owners, used, act3, btns) {
+    const A = ANGS.me;
+    LR = { vals: vals.slice(), owners: owners.slice() };
+    setDice2(vals.map((v, i) => {
+      var _a;
+      return { v, o: owners[i], used: !!(used && used[i]), act: i === act3, ang: (_a = A[i]) != null ? _a : A[i] = rang(), dx: 0, dy: 0 };
+    }), owners[0] === 1 ? "L" : "R", btns || null);
+  }, showIdle2 = function(mid) {
+    const A = ANGS.me, vs = LR ? LR.vals : [6, 6], ow = LR ? LR.owners : [0, 0];
+    const mk = (o) => setDice2(vs.map((v, i) => {
+      var _a;
+      return { v, o: o[i], used: false, act: false, ang: (_a = A[i]) != null ? _a : A[i] = rang(), dx: 0, dy: 0 };
+    }), "R", { mid }, true);
+    mk(ow);
+    if (ow.some((o) => o === 1)) {
+      const tok = DS;
+      setTimeout(() => {
+        if (DS === tok && DS.idle) {
+          if (LR) LR.owners = [0, 0];
+          mk([0, 0]);
+        }
+      }, 650);
+    }
+  }, rollAnim2 = function(vals, owners, cb, fast) {
+    sfx.roll(fast);
+    const pos2 = owners[0] === 1 ? "L" : "R", dur = fast ? 210 : 880, S = fast ? 0 : 380, fin = vals.map(rang);
+    ANGS.me = fin;
+    const P = vals.map((v, i) => ({ dx0: (pos2 === "R" ? 1 : -1) * (120 + i * 30), dy0: -30 - i * 18, spin: (Math.random() < 0.5 ? -1 : 1) * (540 + Math.random() * 360), ph: i * 0.07, amp: 30 + Math.random() * 14, bn: 3 + i % 2 }));
+    const t0 = performance.now() + S;
+    if (SND && ac2()) {
+      const base = AC.currentTime + S / 1e3;
+      vals.forEach((v, i) => {
+        const q = P[i];
+        for (let k = 1; k <= q.bn; k++) {
+          const u = k / q.bn, tt = q.ph + u * (1 - q.ph), d = k === q.bn ? 0.12 : Math.pow(1 - u, 0.9) * 1.1;
+          sfx.impact(base + tt * dur / 1e3, Math.min(1, d));
+        }
+      });
+    }
+    const frame = (now) => {
+      if (now < t0) {
+        setDice2(vals.map((v, i) => ({ v: (Math.floor(now / 55) + i * 3) % 6 + 1, o: owners[i], used: false, act: false, ang: fin[i] + (Math.random() - 0.5) * 50, dx: P[i].dx0 + (Math.random() - 0.5) * 12, dy: P[i].dy0 + (Math.random() - 0.5) * 9, lift: 0 })), pos2, null);
+        requestAnimationFrame(frame);
+        return;
+      }
+      const t = Math.min(1, (now - t0) / dur);
+      const dice = vals.map((v, i) => {
+        const q = P[i], u = Math.min(1, Math.max(0, (t - q.ph) / (1 - q.ph))), e = 1 - Math.pow(1 - u, 3), h = Math.abs(Math.sin(u * Math.PI * q.bn)) * Math.pow(1 - u, 1.3);
+        return { v: u < 0.72 ? (Math.floor(now / 55) + i * 3) % 6 + 1 : v, o: owners[i], used: false, act: false, ang: fin[i] + q.spin * (1 - e), dx: q.dx0 * (1 - e), dy: q.dy0 * (1 - e) - q.amp * h, lift: h };
+      });
+      setDice2(dice, pos2, null);
+      if (t < 1) requestAnimationFrame(frame);
+      else {
+        LR = { vals: vals.slice(), owners: owners.slice() };
+        setDice2(vals.map((v, i) => ({ v, o: owners[i], used: false, act: false, ang: fin[i], dx: 0, dy: 0, lift: 0 })), pos2, null);
+        cb();
+      }
+    };
+    requestAnimationFrame(frame);
+  }, pipOf2 = function(a) {
+    let n = 25 * a[24];
+    for (let i = 0; i < 24; i++) n += (i + 1) * a[i];
+    return n;
+  }, ui2 = function() {
+    const s = turn && phase === "move" ? turn.st : pos;
+    {
+      const row = (n, c, p) => `<div class="pr"><i style="background:${c}"></i><b>${n}</b><span class="pn">${p}</span><small>\u2248 ${Math.ceil(p / 8.17)} rolls</small></div>`;
+      $("#pips").innerHTML = `<div class="ph">To finish (pips)</div>${row("You", "var(--you)", pipOf2(s[0]))}${row("AI", "var(--ai)", pipOf2(s[1]))}`;
+    }
+    $("#score").textContent = `${score[0]} \u2013 ${score[1]}`;
+    $("#undoT").hidden = !(phase === "roll" && lastTurn);
+    if (phase === "move") {
+      const left = turn.rem.slice(), used = turn.dice.map((v) => {
+        const k = left.indexOf(v);
+        if (k >= 0) {
+          left.splice(k, 1);
+          return false;
+        }
+        return true;
+      });
+      const two = turn.rem.length === 2 && turn.rem[0] !== turn.rem[1], done = turn.maxLen > 0 && turn.steps.length >= turn.maxLen;
+      let act3 = used.indexOf(false);
+      if (two && eff2() !== turn.rem[0]) act3 = used.lastIndexOf(false);
+      const dbl = turn.dice.length === 4, sv = dbl ? [turn.dice[0], turn.dice[0]] : turn.dice, su = dbl ? [turn.rem.length <= 2, turn.rem.length === 0] : used;
+      if (dbl) act3 = su[0] ? su[1] ? -1 : 1 : 0;
+      showDice2(sv, [0, 0], su, act3, turn.maxLen === 0 ? null : { mid: done ? BT.end : two ? BT.swap : null, undo: turn.steps.length > 0 });
+    } else if (phase === "opening" || phase === "roll") showIdle2(BT.roll);
+    else if (phase === "over") showIdle2(BT.new);
+    else if (DS && (DS.btns || DS.tap)) {
+      DS.btns = null;
+      DS.tap = null;
+      drawDice2();
+    }
+    $("#newg").classList.toggle("go", phase === "over");
+    svg.classList.toggle("fast", AUTO);
+    const au = $("#auto");
+    au.hidden = !(AUTO || phase === "roll" && noContact2(pos) || phase === "move" && turn && turn.steps.length >= turn.maxLen && noContact2(turn.st));
+    au.textContent = AUTO ? "Stop auto play" : "Auto play";
+    document.querySelectorAll(".seg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.l === LV));
+    document.querySelector("main.app").classList.toggle("noana", !ANA);
+    $("#anaT").checked = ANA;
+    $("#hintT").checked = HINT;
+    $("#longT").checked = LONG;
+    const lk = !(phase === "opening" && !LR);
+    $("#longT").disabled = lk;
+    $("#longW").style.opacity = lk ? 0.55 : 1;
+    renderAna2();
+  }, allowed2 = function(st, rem, used, only) {
+    const out = [];
+    if (!turn) return out;
+    for (const d of new Set(rem)) {
+      if (only !== void 0 && d !== only) continue;
+      if (turn.hiRule && d !== turn.hi) continue;
+      const r2 = rem.slice();
+      r2.splice(r2.indexOf(d), 1);
+      for (const m of stepsFor2(st, 0, d)) if (used + 1 + maxDepth2(applyStep2(st, 0, m), 0, r2) === turn.maxLen) out.push(m);
+    }
+    return out;
+  }, eff2 = function() {
+    const r = turn.rem;
+    if (r.length === 2 && r[0] !== r[1] && !srcFor(r[0]).size && srcFor(r[1]).size) return r[1];
+    return r[0];
+  }, colFor2 = function(idx) {
+    if (idx === 24) return [BARX - BW / 2 + 3, H / 2, BW - 6, H / 2 - F];
+    if (idx < 0) return [TRX - TW / 2 + 3, H / 2 + 2, TW - 6, H / 2 - F - 4];
+    return colRect(idx + 1);
+  }, chainsOf2 = function(seq) {
+    const ch = [];
+    for (const m of seq) {
+      let c = null;
+      for (let j = ch.length - 1; j >= 0; j--) if (ch[j].e === m.from) {
+        c = ch[j];
+        break;
+      }
+      if (c) c.e = m.to;
+      else ch.push({ s: m.from, e: m.to });
+    }
+    return ch;
+  }, bestHint2 = function() {
+    const plays = allPlays2(turn.st, 0, turn.rem);
+    if (!plays.length || !plays[0].seq.length) return null;
+    let best = plays[0];
+    if (plays.length > 1) {
+      const sc = plays.map((r) => ({ r, v: evaluate2(r.st, 0).total })).sort((x, y) => y.v - x.v).slice(0, 5);
+      let bv = -1e9;
+      for (const c of sc) {
+        const v = ply22(c.r.st, 0);
+        if (v > bv) {
+          bv = v;
+          best = c.r;
+        }
+      }
+    }
+    return chainsOf2(best.seq);
+  }, drawHint2 = function() {
+    if (!turn || !turn.hint) return;
+    const st = turn.st[0], land = /* @__PURE__ */ new Map();
+    for (const { s, e } of turn.hint) {
+      const [x, y, w, h] = colFor2(s);
+      rr(x, y, w, h, { rx: 8, class: "hw" }, gH);
+      const n = st[s], a = s === 24 ? slp2("b", 0, 0, n - 1, n) : slp2("p", 0, s + 1, n - 1, n);
+      el("circle", { cx: a[0], cy: a[1], r: RR + 5, class: "hhalo" }, gH);
+      const [ex, ey, ew, eh] = colFor2(e);
+      rr(ex, ey, ew, eh, { rx: 8, class: "hw" }, gH);
+      const q = land.get(e) || 0;
+      land.set(e, q + 1);
+      let b;
+      if (e < 0) b = [TRX, H - F - 10 - (offCount(turn.st[0]) + q) * 12];
+      else {
+        const m = st[e] + q;
+        b = slp2("p", 0, e + 1, m, m + 1);
+        el("circle", { cx: b[0], cy: b[1], r: RR - 3, class: "hmark" }, gH);
+      }
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, t = Math.min(RR + 4, L * 0.3);
+      const x2 = b[0] - ux * t, y2 = b[1] - uy * t, x1 = a[0] + ux * t, y1 = a[1] + uy * t, hx = x2 - ux * 14, hy = y2 - uy * 14, px = -uy * 8, py = ux * 8;
+      for (const cl of ["hlnb", "hln"]) el("line", { x1, y1, x2: hx, y2: hy, class: cl }, gB);
+      el("polygon", { points: `${x2},${y2} ${hx + px},${hy + py} ${hx - px},${hy - py}`, class: "hhd" }, gB);
+    }
+  }, drawHi2 = function() {
+    gH.innerHTML = "";
+    gB.innerHTML = "";
+    if (phase !== "move" || !turn) return;
+    drawHint2();
+  }, humanStep2 = function(m) {
+    turn.snaps.push({ st: turn.st, rem: turn.rem.slice(), dice: turn.dice.slice(), ck: CK.map((c) => [c.i, c.ord]) });
+    turn.st = applyStep2(turn.st, 0, m);
+    turn.rem.splice(turn.rem.indexOf(m.d), 1);
+    turn.steps.push(m);
+    moveChecker2(0, m);
+  }, hint2 = function(pre) {
+    const d = eff2(), src = sources(), two = turn.rem.length === 2 && turn.rem[0] !== turn.rem[1];
+    let t;
+    if (src.size) t = src.has(24) ? `You\u2019re on the bar: tap the bar to enter with the ${d}.` : `Tap a checker to move it ${d}.`;
+    else t = `No checker can move ${d}.`;
+    if (two && d !== turn.rem[0]) t = `Only the ${d} can be played. ` + t;
+    else if (two && srcFor(turn.rem[1]).size) t += " Swap dice to play the other die first.";
+    if (turn.hint && pre) t += " Gold marks the suggested move.";
+    msg((pre || "") + t);
+  }, afterStep2 = function(pre) {
+    turn.hint = null;
+    if (turn.steps.length >= turn.maxLen && turn.maxLen > 0 && turn.maxLen < turn.nd && offCount(turn.st[0]) < 15 && !noContact2(turn.st)) {
+      const t = turn;
+      msg((pre || "") + "No further move is possible with the other die. Ending your turn\u2026");
+      ui2();
+      drawHi2();
+      t.timer = setTimeout(() => {
+        if (phase === "move" && turn === t && t.steps.length >= t.maxLen) commitHuman2();
+      }, 900);
+      return;
+    }
+    if (turn.steps.length >= turn.maxLen) msg((pre || "") + (offCount(turn.st[0]) === 15 ? "That\u2019s the last checker off. Tap End turn." : "All dice played. Tap End turn, or Undo to change your move."));
+    else {
+      if (HINT) turn.hint = bestHint2();
+      hint2(pre);
+    }
+    ui2();
+    drawHi2();
+  }, swapDice2 = function() {
+    if (phase !== "move" || !turn || turn.rem.length !== 2 || turn.rem[0] === turn.rem[1]) return;
+    turn.rem.reverse();
+    turn.dice.reverse();
+    sfx.tick();
+    hint2();
+    ui2();
+    drawHi2();
+  }, undoTurn2 = function() {
+    if (phase !== "roll" || !lastTurn) return;
+    const L = lastTurn;
+    lastTurn = null;
+    replayAI = L.aiDice;
+    moveNo = L.moveNo;
+    clearAI2();
+    sfx.tick();
+    pos = L.start;
+    phase = "busy";
+    msg("Taking back your last move\u2026");
+    ui2();
+    syncTo2(pos);
+    setTimeout(() => startHumanTurn2(L.a, L.b, "Back to before your last move, same roll. "), 750);
+  }, onTap2 = function(loc) {
+    if (phase !== "move") return;
+    const idx = loc === "bar" ? 24 : loc[0] === "p" ? +loc.slice(1) - 1 : null;
+    if (idx === null) return;
+    let d = turn.rem[0];
+    if (d === void 0) return;
+    let m = allowed2(turn.st, turn.rem, turn.steps.length, d).find((x) => x.from === idx);
+    if (!m && turn.rem.length === 2 && turn.rem[0] !== turn.rem[1]) {
+      d = turn.rem[1];
+      m = allowed2(turn.st, turn.rem, turn.steps.length, d).find((x) => x.from === idx);
+    }
+    if (!m) return;
+    if (d !== turn.rem[0]) {
+      turn.rem.reverse();
+      turn.dice.reverse();
+      sfx.tick();
+    }
+    humanStep2(m);
+    layout2();
+    afterStep2();
+  }, startHumanTurn2 = function(a, b, pre) {
+    const hi = Math.max(a, b), lo = Math.min(a, b), dice = a === b ? [a, a, a, a] : [hi, lo], plays = allPlays2(pos, 0, dice);
+    const maxLen = plays[0].seq.length;
+    const t = { start: pos, st: pos, dice, nd: dice.length, rem: dice.slice(), steps: [], snaps: [], maxLen, hi, ra: a, rb: b, hint: null, hiRule: maxLen === 1 && a !== b && plays.every((r) => r.seq[0].d === hi) };
+    turn = t;
+    phase = "move";
+    sel = null;
+    if (maxLen === 0) {
+      msg(`${pre || ""}You rolled ${hi}-${lo}, but no checker can move. Moving on\u2026`);
+      ui2();
+      drawHi2();
+      t.timer = setTimeout(() => {
+        if (phase === "move" && turn === t) commitHuman2();
+      }, t.start[0][24] > 0 ? 333 : 1700);
+      return;
+    }
+    afterStep2((pre || "") + `You rolled ${hi}-${lo}. `);
+  }, commitHuman2 = function() {
+    const t = turn;
+    if (t.timer) clearTimeout(t.timer);
+    lastTurn = t.maxLen > 0 ? { start: t.start, a: t.ra, b: t.rb, moveNo, aiDice: null } : null;
+    moveNo++;
+    pos = t.st;
+    phase = "busy";
+    sel = null;
+    drawHi2();
+    ui2();
+    if (offCount(pos[0]) === 15) {
+      const an = t.maxLen > 0 ? analyse2(t) : null;
+      recordMove2(an);
+      if (ANA) {
+        lastAna = an;
+        renderAna2();
+      }
+      return gameOver2(0);
+    }
+    if (ANA && t.maxLen > 0) {
+      msg("Reviewing your move\u2026");
+      setTimeout(() => {
+        const an = analyse2(t);
+        recordMove2(an);
+        lastAna = an;
+        renderAna2();
+        aiTurn2();
+      }, 40);
+    } else {
+      const an = t.maxLen > 0 ? analyse2(t) : null;
+      recordMove2(an);
+      lastAna = null;
+      renderAna2();
+      setTimeout(aiTurn2, 350);
+    }
+  }, clearAI2 = function() {
+    gA.innerHTML = "";
+  }, showAI2 = function(pick) {
+    clearAI2();
+    const b = pos[1], a = pick.st[1];
+    for (let i = 0; i < 24; i++) {
+      const inc = a[i] - b[i];
+      if (inc > 0) {
+        const P = 24 - i, [x, y, w, h] = colRect(P);
+        rr(x, y, w, h, { rx: 8, class: "aiend" }, gA);
+        for (let k = a[i] - inc; k < a[i]; k++) {
+          const [cx, cy] = slp2("p", 1, P, k, a[i]), [X, Y] = T(cx, cy);
+          el("circle", { cx: X, cy: Y, r: RR - 3, class: "aimark" }, gA);
+        }
+      }
+    }
+    if (offCount(a) > offCount(b)) rr(TRX - TW / 2 + 3, F + 2, TW - 6, H / 2 - F - 4, { rx: 8, class: "aiend" }, gA);
+  }, aiTurn2 = function(pre) {
+    phase = "ai";
+    ui2();
+    const go = (a, b) => {
+      if (lastTurn && !lastTurn.aiDice) lastTurn.aiDice = [a, b];
+      const dice = a === b ? [a, a, a, a] : [a, b];
+      showDice2([a, b], [1, 1]);
+      msg(`AI rolled ${a}-${b}. Thinking\u2026`);
+      setTimeout(() => {
+        const plays = allPlays2(pos, 1, dice), pick = aiChoose2(plays);
+        const run = () => {
+          let i = 0;
+          const nx = () => {
+            if (i < pick.seq.length) {
+              moveChecker2(1, pick.seq[i++]);
+              layout2();
+              setTimeout(nx, 520);
+              return;
+            }
+            pos = pick.st;
+            msg(pick.seq.length ? `AI rolled ${a}-${b} and played ${note2(pick.seq, 1)}. Your turn: tap Roll the dice.` : `AI rolled ${a}-${b} and couldn\u2019t move. Your turn: tap Roll the dice.`);
+            if (offCount(pos[1]) === 15) return gameOver2(1);
+            phase = "roll";
+            turn = null;
+            ui2();
+          };
+          nx();
+        };
+        if (ANA && pick.seq.length) {
+          showAI2(pick);
+          msg(`AI rolled ${a}-${b} and will play ${note2(pick.seq, 1)}. Pulsing points show where its checkers land.`);
+          setTimeout(run, 1500);
+        } else if (!pick.seq.length && pos[1][24] > 0) setTimeout(run, 333);
+        else run();
+      }, 60);
+    };
+    if (pre) go(pre[0], pre[1]);
+    else {
+      let a, b;
+      if (replayAI) {
+        [a, b] = replayAI;
+        replayAI = null;
+      } else {
+        a = rnd2();
+        b = rnd2();
+      }
+      rollAnim2([a, b], [1, 1], () => go(a, b));
+    }
+  }, aiChoose2 = function(plays) {
+    if (plays.length === 1) return plays[0];
+    const sc = plays.map((r) => ({ r, v: evaluate2(r.st, 1).total })).sort((x, y) => y.v - x.v);
+    if (LV === "casual") {
+      const mx = sc[0].v, ws = sc.map((c) => Math.exp((c.v - mx) / 3));
+      let s = ws.reduce((a, b) => a + b, 0) * Math.random();
+      for (let i = 0; i < sc.length; i++) {
+        s -= ws[i];
+        if (s <= 0) return sc[i].r;
+      }
+      return sc[0].r;
+    }
+    let best = sc[0].r, bv = -1e9;
+    for (const c of sc.slice(0, 6)) {
+      const v = ply22(c.r.st, 1);
+      if (v > bv) {
+        bv = v;
+        best = c.r;
+      }
+    }
+    return best;
+  }, opening2 = function() {
+    phase = "busy";
+    clearAI2();
+    ui2();
+    const round = () => {
+      const h1 = rnd2(), h2 = rnd2(), a1 = rnd2(), a2 = rnd2();
+      rollAnim2([h1, h2], [0, 0], () => {
+        msg(`You rolled ${h1}+${h2} = ${h1 + h2}. Now the AI rolls\u2026`);
+        setTimeout(() => rollAnim2([a1, a2], [1, 1], () => {
+          const H2 = h1 + h2, A = a1 + a2;
+          if (H2 === A) {
+            msg(`You both rolled ${H2}. Rolling again\u2026`);
+            setTimeout(round, 1200);
+            return;
+          }
+          if (H2 > A) {
+            msg(`You ${H2}, AI ${A}. You start and play ${Math.max(h1, h2)}-${Math.min(h1, h2)}.`);
+            setTimeout(() => startHumanTurn2(h1, h2), 1300);
+          } else {
+            msg(`AI ${A}, you ${H2}. AI starts and plays ${Math.max(a1, a2)}-${Math.min(a1, a2)}.`);
+            setTimeout(() => aiTurn2([a1, a2]), 1300);
+          }
+        }), 1100);
+      });
+    };
+    round();
+  }, humanRoll2 = function() {
+    phase = "busy";
+    clearAI2();
+    ui2();
+    const x = rnd2(), y = rnd2(), a = Math.max(x, y), b = Math.min(x, y);
+    rollAnim2([a, b], [0, 0], () => startHumanTurn2(a, b));
+  }, recordMove2 = function(a) {
+    if (!a) return;
+    if (a.forced) {
+      ST.forced++;
+    } else {
+      ST.n++;
+      ST.loss += a.loss;
+      ST[a.cls] = (ST[a.cls] || 0) + 1;
+      ST.hits += a.st.hits;
+      if (a.st.canHit) {
+        ST.hitOpp++;
+        if (a.st.hits) ST.hitTaken++;
+      }
+      ST.made += a.st.made;
+      ST.lost += a.st.lost;
+      ST.risk += a.st.risk;
+    }
+    saveST();
+  }, renderStats2 = function() {
+    const S = ST, el_ = $("#stats");
+    if (!el_) return;
+    if (!S.g && !S.n) {
+      el_.innerHTML = "Nothing yet. Your games and a picture of how you play build up here as you play.";
+      return;
+    }
+    const L = [];
+    L.push(`<h4>Games</h4><ul><li>${S.g} played, ${S.w} won${S.g ? ` (${Math.round(100 * S.w / S.g)}%)` : ""}.</li>` + (S.mv.length ? `<li>Your wins took ${(S.mv.reduce((a, b) => a + b, 0) / S.mv.length).toFixed(1)} turns on average (fastest ${Math.min(...S.mv)}).</li>` : "") + "</ul>");
+    if (S.n < 20) L.push(`<h4>Style</h4><p>${S.n} judged move${S.n === 1 ? "" : "s"} so far. Play about ${20 - S.n} more for a style read.</p>`);
+    else {
+      const n = S.n, ap = S.loss / n, hp = S.hits / n, rp = S.risk / n, mp = S.made / n, lp = S.lost / n, gp = Math.round(100 * S.best / n), bp = Math.round(100 * (S.mist + S.blun) / n);
+      const st = [];
+      const ho = S.hitOpp || 0, hr = ho ? S.hitTaken / ho : 0;
+      st.push(ho < 5 ? `Not enough hitting chances yet (${ho} so far) to say how you handle them.` : hr >= 0.75 ? `You hit nearly every time you get the chance (${S.hitTaken} of ${ho}), an aggressive style.` : hr < 0.4 ? `You often pass up chances to hit (${S.hitTaken} of ${ho}), a cautious style.` : `You take about ${Math.round(hr * 100)}% of your chances to hit (${S.hitTaken} of ${ho}), a balanced approach.`);
+      st.push(rp > 1.3 ? "You often leave blots the opponent can hit, a risk-taking habit." : rp < 0.7 ? "You play safe and leave few blots in range." : "You take a moderate amount of risk.");
+      st.push(mp > 0.45 ? "You build points steadily, a blocking style." : mp < 0.2 ? "You make few new points and lean towards running and racing." : "You make points at a fairly typical rate.");
+      if (lp > 0.4) st.push("You break points readily, sometimes giving up structure.");
+      L.push(`<h4>Method</h4><ul>${st.map((x) => `<li>${x}</li>`).join("")}</ul><h4>Accuracy</h4><ul><li>${gp}% of your moves matched or nearly matched the engine's best.</li><li>Average cost per move ${ap.toFixed(2)} (lower is better); ${bp}% were mistakes or blunders.</li></ul><p>These are tendencies read from ${n} moves and the engine's two-move lookahead, so treat them as a guide.</p>`);
+    }
+    el_.innerHTML = L.join("");
+  }, noContact2 = function(st) {
+    let a = -1, b = -1;
+    for (let i = 24; i >= 0; i--) if (st[0][i]) {
+      a = i;
+      break;
+    }
+    for (let i = 24; i >= 0; i--) if (st[1][i]) {
+      b = i;
+      break;
+    }
+    return a + b < 24;
+  }, raceChoose2 = function(plays, p) {
+    if (plays.length === 1) return plays[0];
+    const sc = plays.map((r) => ({ r, v: evaluate2(r.st, p).total })).sort((x, y) => y.v - x.v);
+    let best = sc[0].r, bv = -1e9;
+    for (const c of sc.slice(0, 4)) {
+      const v = ply22(c.r.st, p);
+      if (v > bv) {
+        bv = v;
+        best = c.r;
+      }
+    }
+    return best;
+  }, autoPlay2 = function() {
+    if (AUTO) {
+      AUTO = false;
+      ui2();
+      return;
+    }
+    if (phase === "move" && turn && turn.steps.length >= turn.maxLen && noContact2(turn.st)) {
+      const t = turn;
+      if (offCount(t.st[0]) === 15) {
+        commitHuman2();
+        return;
+      }
+      if (t.timer) clearTimeout(t.timer);
+      moveNo++;
+      pos = t.st;
+      sel = null;
+      const an = t.maxLen > 0 ? analyse2(t) : null;
+      recordMove2(an);
+      AUTO = true;
+      autoUsed = true;
+      lastTurn = null;
+      lastAna = null;
+      renderAna2();
+      clearAI2();
+      phase = "busy";
+      turn = null;
+      drawHi2();
+      ui2();
+      autoTurn2(1, autoGen);
+      return;
+    }
+    if (phase !== "roll" || !noContact2(pos)) return;
+    AUTO = true;
+    autoUsed = true;
+    lastTurn = null;
+    lastAna = null;
+    clearAI2();
+    phase = "busy";
+    turn = null;
+    ui2();
+    autoTurn2(0, autoGen);
+  }, autoTurn2 = function(side, gen) {
+    if (gen !== autoGen) return;
+    if (!AUTO) {
+      if (side === 0) {
+        phase = "roll";
+        turn = null;
+        ui2();
+      } else aiTurn2();
+      return;
+    }
+    const x = rnd2(), y = rnd2(), a = Math.max(x, y), b = Math.min(x, y), dice = a === b ? [a, a, a, a] : [a, b], who = side ? "AI" : "You";
+    rollAnim2([a, b], [side, side], () => {
+      if (gen !== autoGen) return;
+      const pick = raceChoose2(allPlays2(pos, side, dice), side);
+      msg(`${who} rolled ${a}-${b}${pick.seq.length ? ` and played ${note2(pick.seq, side)}` : " and couldn\u2019t move"}.`);
+      let i = 0;
+      const nx = () => {
+        if (gen !== autoGen) return;
+        if (i < pick.seq.length) {
+          moveChecker2(side, pick.seq[i++]);
+          layout2();
+          setTimeout(nx, 95);
+          return;
+        }
+        pos = pick.st;
+        ui2();
+        if (offCount(pos[side]) === 15) {
+          AUTO = false;
+          gameOver2(side);
+          return;
+        }
+        setTimeout(() => autoTurn2(1 - side, gen), 112);
+      };
+      setTimeout(nx, 75);
+    }, true);
+  }, gameOver2 = function(w) {
+    ST.g++;
+    if (w === 0) {
+      ST.w++;
+      if (!autoUsed) ST.mv.push(moveNo);
+    }
+    saveST();
+    const lose = pos[1 - w];
+    let pts = 1;
+    if (offCount(lose) === 0) {
+      pts = 2;
+      for (let i = 18; i < 25; i++) if (lose[i]) pts = 3;
+    }
+    score[w] += pts;
+    store.set("score", score);
+    phase = "over";
+    turn = null;
+    sfx.end(w === 0);
+    const kind = pts === 3 ? "a backgammon" : pts === 2 ? "a gammon" : "the game";
+    msg(w === 0 ? `You win ${kind}! +${pts} point${pts > 1 ? "s" : ""}.` : `AI wins ${kind}. +${pts} point${pts > 1 ? "s" : ""} to AI.`);
+    ui2();
+    drawHi2();
+    renderStats2();
+  }, newGame2 = function() {
+    moveNo = 0;
+    lastTurn = null;
+    replayAI = null;
+    clearAI2();
+    pos = startPos();
+    turn = null;
+    sel = null;
+    phase = "opening";
+    lastAna = null;
+    resetCheckers2();
+    layout2(true);
+    drawHi2();
+    DS = null;
+    drawDice2();
+    LR = null;
+    ANGS.me = [];
+    ANGS.ai = [];
+    AUTO = false;
+    autoUsed = false;
+    autoGen++;
+    msg("Tap Roll the dice. Each side rolls two dice and the higher total starts.");
+    ui2();
+  }, facts2 = function(st, sb, startMade) {
+    const made = st.made.filter((i) => !startMade.has(i)), lost = [...startMade].filter((i) => !st.made.includes(i));
+    return { hits: Math.max(0, st.oppBar - sb), made, lost, st };
+  }, phaseTip2 = function(t, ms) {
+    const me = t.start[0], op = t.start[1];
+    if (ms.race) {
+      let home = true;
+      for (let i = 6; i < 25; i++) if (me[i]) home = false;
+      return home ? "Bearing off: take a checker off with every die you can. When you can\u2019t, move down to fill gaps so later rolls don\u2019t waste pips." : "Pure race: no contact is left, so only speed matters. Bring checkers home with as few wasted pips as possible, landing on the 6-, 5- and 4-points rather than stacking deep.";
+    }
+    if (me[24]) return "You were on the bar, so entering came first. Most of the decision was where to use the other die, ideally away from the opponent\u2019s attackers.";
+    if (ms.oppBar) return "The opponent has a checker on the bar. Every point you hold in your home board makes it harder to come in, so attacking and closing points pays off now.";
+    if (moveNo <= 3) return "Opening: the key points are your 5-point, then the bar-point (7) and 4-point. Early on, the opponent\u2019s board is weak, so it\u2019s worth leaving a blot or splitting to build or grab those points.";
+    if (ms.back >= 2 && ms.homeO >= 3) return "Your back checkers face a strong home board. Escape them soon, or hold a solid anchor (ideally on the 20- or 21-point) so they aren\u2019t trapped.";
+    return "Middle game: weigh building points against leaving shots. A blot 1\u20136 pips in front of an enemy checker is hit by 11\u201317 of the 36 rolls; 7 or more pips away it is hit by 6 or fewer.";
+  }, reasons2 = function(Bf, Mf, bs, ms, S, other) {
+    const out = [], lc = S === "It" ? "it" : "yours";
+    if (Bf.hits > Mf.hits) out.push(Bf.hits > 1 ? `${S} hits ${Bf.hits} checkers. Each hit costs the opponent the pips that checker had travelled, plus a roll spent re-entering.` : `${S} hits. That sends a checker back to the start, costs the opponent pips and uses part of their next roll to re-enter.`);
+    if (Mf.hits > Bf.hits) out.push(`The extra hit in ${other} isn\u2019t worth the exposure it leaves.`);
+    const bNew = Bf.made.filter((i) => !Mf.made.includes(i));
+    if (bNew.length) out.push(`${S} makes your ${listJoin(bNew.map(pn))}. ${bNew.some((i) => i === 4 || i === 3) ? "Home points near the middle block the opponent\u2019s entry and are the strongest to own." : bNew.includes(6) ? "The bar-point links your home board to a prime that blocks the opponent\u2019s back checkers." : bNew.some((i) => i >= 18) ? "An anchor gives your back checkers a safe landing spot and keeps you in the game." : "More points mean fewer safe landing spots for the opponent."}`);
+    const mLost = Mf.lost.filter((i) => !Bf.lost.includes(i));
+    if (mLost.length) out.push(`${cap(other)} breaks your ${listJoin(mLost.map(pn))}, which ${lc} keeps.`);
+    if (bs.L > ms.L && bs.L >= 3) out.push(`${S} builds a ${bs.L}-point prime (${other}: ${ms.L}). A wall of points in a row is hard for trapped checkers to jump.`);
+    if (ms.shots - bs.shots >= 3) out.push(`${S} is safer: ${bs.shots} of 36 rolls hit it, against ${ms.shots} for ${other}. Being hit costs pips and the initiative.`);
+    else if (bs.shots - ms.shots >= 4) out.push(`${S} takes more risk (${bs.shots} of 36 rolls hit, versus ${ms.shots}), but the position it builds is worth it.`);
+    if (ms.stack - bs.stack >= 2) out.push(`${cap(other)} piles extra checkers on one point. Stacked checkers do little; spread out, they act as builders for new points.`);
+    if (bs.back < ms.back && !bs.race) out.push(`${S} moves a back checker out, so you\u2019re less likely to get trapped behind the opponent\u2019s points.`);
+    if (bs.race && bs.off > ms.off) out.push(`${S} bears off ${bs.off - ms.off} more checker${bs.off - ms.off > 1 ? "s" : ""}. In the bear-off, every checker off counts.`);
+    if (!out.length) out.push(bs.race ? "Both plays move the same distance, but this one leaves fewer gaps and wastes fewer pips on later rolls." : `The gap is mostly spacing: ${lc} leaves your checkers better placed to make points with your next rolls.`);
+    return out;
+  }, blotsAtRisk2 = function(st) {
+    const me = st[0], op = st[1];
+    let myMax = -1, opMax = -1;
+    for (let i = 24; i >= 0; i--) if (me[i]) {
+      myMax = i;
+      break;
+    }
+    for (let i = 24; i >= 0; i--) if (op[i]) {
+      opMax = i;
+      break;
+    }
+    const hs = /* @__PURE__ */ new Set();
+    if (myMax + opMax < 23) return hs;
+    let homeO = 0;
+    for (let i = 0; i < 6; i++) if (op[i] >= 2) homeO++;
+    shotInfo2(me, op, homeO, hs);
+    return hs;
+  }, view2 = function(st, seq) {
+    return { st, chains: chainsOf2(seq), hitPts: seq.filter((m) => m.hit).map((m) => m.to), risk: blotsAtRisk2(st) };
+  }, starPts2 = function(cx, cy, r1, r2) {
+    let q = "";
+    for (let k = 0; k < 16; k++) {
+      const a = Math.PI * k / 8 - Math.PI / 2, r = k % 2 ? r2 : r1;
+      q += `${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)} `;
+    }
+    return q;
+  }, profile2 = function(start, seq, st, M) {
+    const hits = seq.filter((m) => m.hit).length, enter = seq.some((m) => m.from === 24), ch = chainsOf2(seq), esc = ch.filter((c) => c.s >= 18 && c.s < 24 && c.e < 18).length, risk = blotsAtRisk2(st).size, made = M.made.length, lost = M.lost.length, race = !!M.st.race, cl = (v) => Math.max(4, Math.min(96, Math.round(v))), H2 = hits > 0 ? 1 : 0;
+    return {
+      race,
+      hits,
+      risk,
+      made,
+      lost,
+      esc,
+      enter,
+      agg: cl(50 + 26 * H2 + (hits > 1 ? 8 : 0) + 8 * Math.min(risk, 3) - 8 * Math.min(made, 3) - 10 * Math.min(esc, 3)),
+      tac: cl(50 + 24 * H2 + 7 * Math.min(risk, 3) + 10 * (enter ? 1 : 0) - 8 * Math.min(made, 3)),
+      expo: cl(risk * 30),
+      struct: cl(50 + 22 * (made - lost)),
+      racing: cl(race ? 96 : 26 + 20 * esc)
+    };
+  }, profText2 = function(p) {
+    if (p.race) return "No contact is left, so this was a pure racing play. Only speed and efficient bear-in matter now.";
+    const aw = GAUGES[0].w(p.agg).toLowerCase(), tw = GAUGES[1].w(p.tac).toLowerCase(), d = [];
+    if (p.hits) d.push(p.hits > 1 ? "hit two checkers" : "hit a checker");
+    if (p.enter) d.push("entered from the bar");
+    if (p.made) d.push(`made ${p.made > 1 ? p.made + " points" : "a point"}`);
+    if (p.lost) d.push(p.lost > 1 ? "broke points" : "broke a point");
+    if (p.esc) d.push("moved a back checker out");
+    d.push(p.risk ? `left ${p.risk} blot${p.risk > 1 ? "s" : ""} exposed` : "left no blots exposed");
+    return `${/^[aeiou]/.test(aw) ? "An" : "A"} ${aw}, ${tw} play: it ${d.join(", ").replace(/, ([^,]*)$/, " and $1")}.`;
+  }, gaugesHTML2 = function(py, pc, E) {
+    const row = (g) => {
+      const gv = py && !E && !(py.race && g.k !== "racing"), vy = gv ? py[g.k] : 50, vc = pc && !(pc.race && g.k !== "racing") ? pc[g.k] : null;
+      return `<div class="g"><div class="gl"><span>${g.l}</span><b>${gv ? g.w(vy, py) : "\u2013"}</b><span>${g.r}</span></div><div class="gt">${gv ? `<i class="gm you" style="left:${vy}%"></i>` : ""}${gv && vc !== null ? `<i class="gm eng" style="left:${vc}%"></i>` : ""}</div></div>`;
+    };
+    return GAUGES.map(row).join("");
+  }, miniBoard2 = function(v, madeIdx, label) {
+    const sv = document.createElementNS(NS, "svg");
+    sv.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    sv.setAttribute("class", "mb");
+    sv.setAttribute("role", "img");
+    sv.setAttribute("aria-label", label);
+    rr(0, 0, W, H, { rx: 22, fill: TH.frame[1] }, sv);
+    for (const x0 of [F, F + 6 * PW + BW]) rr(x0, F, 6 * PW, H - 2 * F, { rx: 6, fill: TH.felt[1] }, sv);
+    for (let p = 1; p <= 24; p++) {
+      const g = pg(p), l = g.x - PW / 2 + 3, r = g.x + PW / 2 - 3;
+      poly([[l, g.y0], [r, g.y0], [g.x, g.y0 + g.dir * LEN]], { fill: (g.c + (g.top ? 0 : 1)) % 2 ? TH.pA[0] : TH.pB[0] }, sv);
+    }
+    rr(BARX - 3, F, 6, H - 2 * F, { fill: "rgba(0,0,0,.28)" }, sv);
+    rr(TRX - TW / 2, F, TW, H - 2 * F, { rx: 8, fill: "#2b1433" }, sv);
+    for (const i of madeIdx) {
+      const [x, y, w, h] = colRect(i + 1);
+      rr(x, y, w, h, { rx: 8, fill: "rgba(110,255,170,.55)" }, sv);
+    }
+    const st = v.st, ck = (o, x, y) => el("circle", { cx: x, cy: y, r: RR, fill: o ? "url(#gP)" : "url(#gB)", stroke: o ? "#ffa6dc" : "#cfe6ff", "stroke-width": 3 }, sv);
+    for (const o of [0, 1]) {
+      for (let i = 0; i < 24; i++) {
+        const n = st[o][i];
+        for (let k = 0; k < Math.min(n, 5); k++) {
+          const [x, y] = slp2("p", o, o ? 24 - i : i + 1, k, n);
+          ck(o, x, y);
+        }
+        if (n > 5) {
+          const [x, y] = slp2("p", o, o ? 24 - i : i + 1, 4, n);
+          el("text", { x, y, fill: "#fff", "font-size": 26, "font-weight": 800, "text-anchor": "middle", "dominant-baseline": "central" }, sv).textContent = n;
+        }
+      }
+      const nb = st[o][24];
+      for (let k = 0; k < Math.min(nb, 5); k++) {
+        const [x, y] = slp2("b", o, 0, k, nb);
+        ck(o, x, y);
+      }
+      if (nb > 5) {
+        const [x, y] = slp2("b", o, 0, 4, nb);
+        el("text", { x, y, fill: "#fff", "font-size": 26, "font-weight": 800, "text-anchor": "middle", "dominant-baseline": "central" }, sv).textContent = nb;
+      }
+      const off = offCount(st[o]);
+      for (let k = 0; k < off; k++) {
+        const [x, y] = slp2("o", o, 0, k, off);
+        rr(x - 17, y - 4, 34, 8, { rx: 3, fill: o ? TH.ai[1] : TH.you[1] }, sv);
+      }
+    }
+    const sc = /* @__PURE__ */ new Map(), land = /* @__PURE__ */ new Map();
+    for (const { s, e } of v.chains) {
+      const q0 = sc.get(s) || 0;
+      sc.set(s, q0 + 1);
+      const ns = st[0][s] + q0, a = s === 24 ? slp2("b", 0, 0, ns, ns + 1) : slp2("p", 0, s + 1, ns, ns + 1);
+      el("circle", { cx: a[0], cy: a[1], r: RR - 3, fill: "rgba(255,255,255,.22)", stroke: "#fff", "stroke-width": 3.5, "stroke-dasharray": "7 5" }, sv);
+      const q = land.get(e) || 0;
+      land.set(e, q + 1);
+      let b;
+      if (e < 0) b = [TRX, H - F - 10 - Math.max(0, offCount(st[0]) - 1 - q) * 12];
+      else {
+        const n = st[0][e];
+        b = slp2("p", 0, e + 1, Math.max(0, n - 1 - q), n);
+        el("circle", { cx: b[0], cy: b[1], r: RR + 4, fill: "none", stroke: "#ffd23f", "stroke-width": 5 }, sv);
+      }
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, t = Math.min(RR + 6, L * 0.3);
+      const x1 = a[0] + ux * t, y1 = a[1] + uy * t, x2 = b[0] - ux * t, y2 = b[1] - uy * t, hx = x2 - ux * 24, hy = y2 - uy * 24, px = -uy * 14, py = ux * 14;
+      el("line", { x1, y1, x2: hx, y2: hy, stroke: "rgba(40,10,50,.55)", "stroke-width": 15, "stroke-linecap": "round" }, sv);
+      el("line", { x1, y1, x2: hx, y2: hy, stroke: "#ffd23f", "stroke-width": 8, "stroke-linecap": "round" }, sv);
+      el("polygon", { points: `${x2},${y2} ${hx + px},${hy + py} ${hx - px},${hy - py}`, fill: "#ffd23f", stroke: "rgba(40,10,50,.55)", "stroke-width": 3, "stroke-linejoin": "round" }, sv);
+    }
+    for (const to of v.hitPts) {
+      const n = st[0][to], [x, y] = slp2("p", 0, to + 1, Math.max(0, n - 1), n);
+      el("polygon", { points: starPts2(x + RR * 0.8, y - RR * 0.8, 22, 11), fill: "#ff3b30", stroke: "#fff", "stroke-width": 3 }, sv);
+    }
+    for (const i of v.risk) {
+      const n = st[0][i], [x, y] = slp2("p", 0, i + 1, Math.max(0, n - 1), n), bx = x + RR * 0.85, by = y - RR * 0.85;
+      el("circle", { cx: bx, cy: by, r: 15, fill: "#ff3b30", stroke: "#fff", "stroke-width": 3 }, sv);
+      rr(bx - 2.5, by - 8, 5, 9, { rx: 2, fill: "#fff" }, sv);
+      el("circle", { cx: bx, cy: by + 6, r: 2.8, fill: "#fff" }, sv);
+    }
+    return sv;
+  }, chipsFor2 = function(v, M) {
+    const c = [];
+    if (M.hits) c.push(["hit", M.hits > 1 ? "Hits" : "Hit"]);
+    if (M.made.length) c.push(["made", M.made.length > 1 ? "Points made" : "Point made"]);
+    if (M.lost.length) c.push(["lost", M.lost.length > 1 ? "Points broken" : "Point broken"]);
+    c.push(v.risk.size ? ["risk", `${v.risk.size} blot${v.risk.size > 1 ? "s" : ""} at risk`] : ["safe", "No blots at risk"]);
+    return `<ul class="chips">${c.map((x) => `<li><i class="ic ${x[0]}"></i>${x[1]}</li>`).join("")}</ul>`;
+  }, analyse2 = function(t) {
+    const plays = allPlays2(t.start, 0, t.dice), uk = key(t.st);
+    const sb = t.start[1][24], startMade = /* @__PURE__ */ new Set();
+    for (let i = 0; i < 24; i++) if (t.start[0][i] >= 2) startMade.add(i);
+    if (plays.length <= 1) {
+      const F0 = facts2(evaluate2(t.st, 0).st, sb, startMade), v = view2(t.st, t.steps);
+      return { cls: "best", label: "Forced", forced: true, isBest: true, loss: 0, n: 1, profY: profile2(t.start, t.steps, t.st, F0), profC: null, why: ["Only one legal play with this roll, so there was nothing to choose."], tip: phaseTip2(t, F0.st), imgY: miniBoard2(v, F0.made, "Your move on the board").outerHTML, chipY: chipsFor2(v, F0), top: [{ m: note2(t.steps, 0), d: 0, mine: true, best: true }] };
+    }
+    const sc = plays.map((r) => ({ r, k: key(r.st), v: evaluate2(r.st, 0).total })).sort((x, y) => y.v - x.v);
+    const mine = sc.find((c) => c.k === uk);
+    if (!mine) return null;
+    const cand = sc.slice(0, 5);
+    if (!cand.includes(mine)) cand.push(mine);
+    for (const c of cand) c.v2 = ply22(c.r.st, 0);
+    cand.sort((x, y) => y.v2 - x.v2);
+    const best = cand[0], loss = Math.max(0, best.v2 - mine.v2), isBest = best === mine, cmp = isBest ? cand[1] : best;
+    const M = facts2(evaluate2(mine.r.st, 0).st, sb, startMade), C = facts2(evaluate2(cmp.r.st, 0).st, sb, startMade), ms = M.st, cs = C.st;
+    let cls, label;
+    if (isBest) {
+      cls = "best";
+      label = "Best move";
+    } else if (loss < 0.35) {
+      cls = "best";
+      label = "Excellent";
+    } else if (loss < 1.5) {
+      cls = "good";
+      label = "Good";
+    } else if (loss < 4) {
+      cls = "inacc";
+      label = "Inaccuracy";
+    } else if (loss < 9) {
+      cls = "mist";
+      label = "Mistake";
+    } else {
+      cls = "blun";
+      label = "Blunder";
+    }
+    const why = isBest ? reasons2(M, C, ms, cs, "Yours", "the runner-up") : reasons2(C, M, cs, ms, "It", "your move");
+    const vY = view2(mine.r.st, t.steps), vC = view2(cmp.r.st, cmp.r.seq);
+    const top = cand.slice(0, 4);
+    if (!top.includes(mine)) top.push(mine);
+    return {
+      cls,
+      label,
+      isBest,
+      why,
+      loss,
+      n: plays.length,
+      tip: phaseTip2(t, ms),
+      profY: profile2(t.start, t.steps, mine.r.st, M),
+      profC: isBest ? null : profile2(t.start, cmp.r.seq, cmp.r.st, C),
+      st: { canHit: plays.some((r) => r.seq.some((m) => m.hit)) ? 1 : 0, hits: M.hits ? 1 : 0, made: M.made.length, lost: M.lost.length, risk: vY.risk.size },
+      imgY: miniBoard2(vY, M.made, "Your move on the board").outerHTML,
+      chipY: chipsFor2(vY, M),
+      imgC: miniBoard2(vC, C.made, (isBest ? "Runner-up" : "Better move") + " on the board").outerHTML,
+      chipC: chipsFor2(vC, C),
+      top: top.map((c) => ({ m: note2(c.r.seq, 0), d: best.v2 - c.v2, mine: c === mine, best: c === best }))
+    };
+  }, renderAna2 = function() {
+    const box = $("#ana");
+    if (!ANA) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const a = lastAna, E = !a;
+    box.classList.toggle("empty", E);
+    const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    const PH = '<div class="mb phb"></div><ul class="chips"><li>&nbsp;</li></ul>';
+    const head = E ? "Your first move will be reviewed here." : a.forced ? "That was the only legal play with this roll." : a.isBest ? "Your move matches the engine\u2019s top choice." : a.label === "Excellent" ? "Not the engine\u2019s first pick, but it rates about the same." : "The engine found a stronger play. Compare the two boards below.";
+    const left = E ? PH : `<div class="pic">${a.imgY}</div>${a.chipY}`;
+    const right = E ? PH : a.isBest ? '<div class="pic same">Same as you</div><div></div>' : `<div class="pic">${a.imgC}</div>${a.chipC}`;
+    const whyT = E ? "Why" : a.forced ? "Why it was forced" : a.isBest ? "Why yours is better" : "Why the better move is stronger";
+    const why = E ? ["The reasons will appear here after your first move."] : a.why;
+    const tops = E ? "" : a.top.map((x) => `<li class="${x.mine ? "me" : ""}"><b>${esc(x.m)}</b><span>${x.best ? "best" : "\u2212" + x.d.toFixed(1)}${x.mine ? " \xB7 yours" : ""}</span></li>`).join("");
+    box.innerHTML = `<h2>Review of your last move</h2><div class="hd"><span class="vd v-${E ? "none" : a.cls}">${E ? "\u2013" : esc(a.label)}</span><p>${head}</p></div>
+  <div class="meter" aria-hidden="true"><span style="width:${E ? 0 : Math.min(100, 4 + a.loss * 9)}%"></span></div>
+  <div class="pair" style="--n:3">
+    <section class="bx"><h3>Your move</h3>${left}</section>
+    <section class="bx"><h3>What AI would have played</h3>${right}</section>
+  </div>
+  <small>${KEY}</small>
+  <section class="bx2" style="margin-top:8px"><h3>${whyT}</h3><ul>${why.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
+  <section class="bx2 prof"><h3>Style of your play</h3>${gaugesHTML2(E ? null : a.profY, E ? null : a.profC || a.profY, E)}
+    <p class="psum">${E ? "How aggressive, tactical and exposed your play was will show here." : esc(profText2(a.profY))}</p>
+    <div class="pleg"><span><i class="gm you"></i> your play</span><span><i class="gm eng"></i> AI play</span></div></section>
+  </div>`;
+  }, orient2 = function() {
+    const p = false;
+    if (p !== portrait || !drawn) {
+      portrait = p;
+      drawn = true;
+      drawStatic2();
+      layout2(true);
+      drawHi2();
+    }
+  }, undoStep2 = function() {
+    if (phase !== "move" || !turn || !turn.snaps.length) return;
+    if (turn.timer) {
+      clearTimeout(turn.timer);
+      turn.timer = null;
+    }
+    const s = turn.snaps.pop();
+    turn.st = s.st;
+    turn.rem = s.rem;
+    turn.dice = s.dice;
+    turn.steps.pop();
+    CK.forEach((c, i) => {
+      c.i = s.ck[i][0];
+      c.ord = s.ck[i][1];
+    });
+    layout2();
+    afterStep2();
+  }, act2 = function(a) {
+    ac2();
+    if (a === "roll") {
+      if (phase === "opening") opening2();
+      else if (phase === "roll") humanRoll2();
+    } else if (a === "swap") swapDice2();
+    else if (a === "undo") undoStep2();
+    else if (a === "end") {
+      if (phase === "move" && turn.steps.length >= turn.maxLen) commitHuman2();
+    } else if (a === "new") newGame2();
+  };
+  var rnd = rnd2, canStep = canStep2, applyStep = applyStep2, stepsFor = stepsFor2, allPlays = allPlays2, maxDepth = maxDepth2, shotInfo = shotInfo2, evaluate = evaluate2, ply2 = ply22, note = note2, applyTheme = applyTheme2, drawStatic = drawStatic2, slotXY = slotXY2, slp = slp2, resetCheckers = resetCheckers2, groupKey = groupKey2, layout = layout2, loadDice = loadDice2, ac = ac2, noise = noise2, burst = burst2, tone = tone2, scrape = scrape2, moveChecker = moveChecker2, syncTo = syncTo2, drawDice = drawDice2, setDice = setDice2, showDice = showDice2, showIdle = showIdle2, rollAnim = rollAnim2, pipOf = pipOf2, ui = ui2, allowed = allowed2, eff = eff2, colFor = colFor2, chainsOf = chainsOf2, bestHint = bestHint2, drawHint = drawHint2, drawHi = drawHi2, humanStep = humanStep2, hint = hint2, afterStep = afterStep2, swapDice = swapDice2, undoTurn = undoTurn2, onTap = onTap2, startHumanTurn = startHumanTurn2, commitHuman = commitHuman2, clearAI = clearAI2, showAI = showAI2, aiTurn = aiTurn2, aiChoose = aiChoose2, opening = opening2, humanRoll = humanRoll2, recordMove = recordMove2, renderStats = renderStats2, noContact = noContact2, raceChoose = raceChoose2, autoPlay = autoPlay2, autoTurn = autoTurn2, gameOver = gameOver2, newGame = newGame2, facts = facts2, phaseTip = phaseTip2, reasons = reasons2, blotsAtRisk = blotsAtRisk2, view = view2, starPts = starPts2, profile = profile2, profText = profText2, gaugesHTML = gaugesHTML2, miniBoard = miniBoard2, chipsFor = chipsFor2, analyse = analyse2, renderAna = renderAna2, orient = orient2, undoStep = undoStep2, act = act2;
+  const NS = "http://www.w3.org/2000/svg", $ = (s) => document.querySelector(s);
+  const store = { get(k, d) {
+    try {
+      const v = localStorage.getItem("bgm_" + k);
+      return v === null ? d : JSON.parse(v);
+    } catch (e) {
+      return d;
+    }
+  }, set(k, v) {
+    try {
+      localStorage.setItem("bgm_" + k, JSON.stringify(v));
+    } catch (e) {
+    }
+  } };
+  const cr = () => {
+    const a = new Uint32Array(1);
+    crypto.getRandomValues(a);
+    return a[0] / 4294967296;
+  };
+  let LONG = store.get("long", false), rndPar = 0, rndPrev = 0;
+  const LW = [30, 25, 20, 13, 8, 4];
+  const clone = (s) => [s[0].slice(), s[1].slice()];
+  const key = (s) => s[0].join() + "|" + s[1].join();
+  const offCount = (a) => {
+    let n = 0;
+    for (let i = 0; i < 25; i++) n += a[i];
+    return 15 - n;
+  };
+  const startPos = () => {
+    const a = Array(25).fill(0);
+    a[23] = 2;
+    a[12] = 5;
+    a[7] = 3;
+    a[5] = 5;
+    return [a.slice(), a.slice()];
+  };
+  const PV = [1, 2, 3, 5, 8, 7.5, 6, 4, 2.5, 2, 1.5, 1, 1.5, 0.5, 0.5, 0.5, 0.5, 0.5, 4, 5, 4.5, 3, 2, 1.5];
+  const THEMES = {
+    classic: {
+      name: "Classic",
+      frame: ["#94502a", "#6b3519", "#4a2410"],
+      felt: ["#1b7d74", "#0f5b57", "#073835"],
+      pA: ["#ecd9a8", "#b3935c"],
+      pB: ["#a63a2c", "#651b14"],
+      you: ["#c4e2ff", "#4f8dff", "#2358d3", "#112d7a"],
+      youS: "#0c1f5c",
+      ai: ["#f2b8ff", "#a542c4", "#6c2087", "#32093d"],
+      aiS: "#2a0733",
+      aiD: "#2c0838",
+      pip: ["#0a1c66", "#1a3aa6", "#5b82f0"]
+    },
+    traditional: {
+      name: "Ivory and ebony",
+      frame: ["#7a3a22", "#52261a", "#33170f"],
+      felt: ["#8a2434", "#5e1624", "#340a12"],
+      pA: ["#e6d3a3", "#b79c63"],
+      pB: ["#2c2c31", "#111113"],
+      you: ["#ffffff", "#f6ecd4", "#d9c79d", "#9a8657"],
+      youS: "#6b5a33",
+      ai: ["#8a8a8a", "#454545", "#222222", "#060606"],
+      aiS: "#000000",
+      aiD: "#050505",
+      pip: ["#1a1208", "#3a2a14", "#6a5a3a"]
+    },
+    midnight: {
+      name: "Midnight",
+      frame: ["#4a4a56", "#2a2a33", "#16161c"],
+      felt: ["#2a4382", "#1a2c5a", "#0b1532"],
+      pA: ["#dde3ee", "#9ba7bd"],
+      pB: ["#3c4868", "#1b2341"],
+      you: ["#fff6bd", "#f5c93a", "#c58d0c", "#6e4a05"],
+      youS: "#4d3303",
+      ai: ["#ffbcbc", "#e24d44", "#a2231d", "#520a0a"],
+      aiS: "#3a0505",
+      aiD: "#470808",
+      pip: ["#4a2f00", "#a06a08", "#d9a21c"]
+    },
+    forest: {
+      name: "Forest",
+      frame: ["#c28a4f", "#9a6632", "#6d4520"],
+      felt: ["#2f8f58", "#1b6c3d", "#0b3b21"],
+      pA: ["#f0e4c2", "#c5ae7b"],
+      pB: ["#5d6e30", "#323f19"],
+      you: ["#ffe3a8", "#ff9f2e", "#cd6b0b", "#6b3304"],
+      youS: "#4a2203",
+      ai: ["#bff4f1", "#31b7b2", "#178280", "#06403e"],
+      aiS: "#032a28",
+      aiD: "#053836",
+      pip: ["#7a3000", "#c46a0a", "#e8902a"]
+    }
+  };
+  let TH = THEMES[store.get("theme", "classic")] || THEMES.classic;
+  const F = 20, PW = 48, BW = 44, TW = 52, LEN = 205, W = 732, H = 500, RR = 21;
+  const BARX = F + 6 * PW + BW / 2, TRX = F + 12 * PW + BW + F + TW / 2;
+  let portrait = false, drawn = false;
+  const svg = $("#board"), gS = $("#gS"), gH = $("#gH"), gA = $("#gA"), gB = $("#gArr"), gD = $("#gD"), gC = $("#gC"), gL = $("#gL"), gX = $("#gX");
+  const T = (x, y) => portrait ? [H - y, x] : [x, y];
+  const colX = (c) => c < 6 ? F + PW * (c + 0.5) : F + 6 * PW + BW + PW * (c - 6 + 0.5);
+  const pg = (p) => {
+    const top = p >= 13, c = top ? p - 13 : 12 - p;
+    return { x: colX(c), y0: top ? F : H - F, dir: top ? 1 : -1, c, top };
+  };
+  const el = (tag, at, par) => {
+    const e = document.createElementNS(NS, tag);
+    for (const k in at) e.setAttribute(k, at[k]);
+    if (par) par.appendChild(e);
+    return e;
+  };
+  const rr = (x, y, w, h, at, par) => {
+    const [a, b] = T(x, y), [c, d] = T(x + w, y + h);
+    return el("rect", Object.assign({ x: Math.min(a, c), y: Math.min(b, d), width: Math.abs(c - a), height: Math.abs(d - b) }, at), par);
+  };
+  const poly = (pts, at, par) => el("polygon", Object.assign({ points: pts.map(([x, y]) => T(x, y).join(",")).join(" ") }, at), par);
+  const colRect = (p) => {
+    const g = pg(p);
+    return [g.x - PW / 2 + 1, g.top ? F : H - F - LEN, PW - 2, LEN];
+  };
+  let CK = [], ORD = 0, pos = startPos();
+  let AC = null, SND = store.get("snd", true), DB = null;
+  const DICE_MP3 = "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";
+  let NB = null;
+  const sfx = {
+    roll(fast) {
+      if (!SND || !ac2()) return;
+      if (DB) {
+        const src = AC.createBufferSource(), g = AC.createGain();
+        src.buffer = DB;
+        src.playbackRate.value = fast ? 3.5 : 1;
+        g.gain.value = 0.21;
+        src.connect(g).connect(AC.destination);
+        src.start(0, 0.02);
+        return;
+      }
+      const t = AC.currentTime, k = fast ? 0.26 : 1, R = Math.random;
+      const clk = (tt, v, f) => {
+        burst2(tt, f, 1.3, 0.011, v);
+        burst2(tt, 700 + R() * 500, 0.8, 0.035, v * 0.55, "lowpass");
+        burst2(tt + 2e-3, 6500, 1.2, 6e-3, v * 0.3);
+      };
+      let x = 0.015;
+      const n = fast ? 10 : 30;
+      for (let i = 0; i < n; i++) {
+        const u = i / n;
+        x += (9e-3 + R() * 0.026) * k * (1 + u * 0.9) * (fast ? 1.6 : 1);
+        if (x > 0.55 * k) break;
+        clk(t + x, (0.07 + R() * 0.17) * (1 - u * 0.35), 2300 + R() * 3200);
+        if (R() < 0.35) clk(t + x + 4e-3 * k + R() * 6e-3, 0.05 + R() * 0.1, 2e3 + R() * 3e3);
+      }
+      burst2(t, 1100, 0.6, 0.42 * k, 0.05, "bandpass");
+    },
+    impact(tt, d) {
+      const R = Math.random;
+      burst2(tt, 380 + R() * 120, 0.7, 0.07, 0.42 * d, "lowpass");
+      burst2(tt, 2600 + R() * 1400, 1.4, 0.014, 0.34 * d);
+      burst2(tt + 6e-3 + R() * 0.012, 3200 + R() * 1600, 1.4, 0.012, 0.26 * d);
+      burst2(tt + 0.012, 450, 0.8, 0.05, 0.2 * d, "lowpass");
+    },
+    move(kind) {
+      if (!SND || !ac2()) return;
+      const t = AC.currentTime, land = t + 0.4;
+      const hit = kind === "hit";
+      burst2(land, 650, 1.6, hit ? 0.09 : 0.06, hit ? 0.5 : 0.34);
+      tone2(land, hit ? 170 : 200, 0.07, hit ? 0.32 : 0.2, "triangle", hit ? 110 : 140);
+      burst2(land + 5e-3, 3200, 2, 0.03, 0.12);
+      if (hit) {
+        burst2(land + 0.07, 520, 1.4, 0.07, 0.3);
+        tone2(land + 0.07, 150, 0.06, 0.14, "triangle", 100);
+      }
+    },
+    tick() {
+      if (!SND || !ac2()) return;
+      const t = AC.currentTime;
+      burst2(t, 2600, 3, 0.04, 0.3);
+      tone2(t, 520, 0.05, 0.1, "triangle");
+    },
+    end(win) {
+      if (!SND || !ac2()) return;
+      const t = AC.currentTime + 0.2;
+      (win ? [523, 659, 784, 1047] : [392, 330, 262]).forEach((f, i) => tone2(t + i * 0.14, f, 0.35, 0.15, "triangle"));
+    }
+  };
+  let lastTurn = null, replayAI = null, HINT = store.get("hint", true), moveNo = 0, phase = "opening", turn = null, sel = null, LV = store.get("lv", "strong"), ANA = store.get("ana", true), score = store.get("score", [0, 0]), lastAna = null;
+  const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  let LR = null, DS = null, dgrp = null;
+  const ANGS = { me: [], ai: [] }, DSZ = 52, PC = [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]], rang = () => (Math.random() - 0.5) * 14;
+  const BT = { roll: { act: "roll", ic: "roll", cls: "r", label: "Roll the dice" }, swap: { act: "swap", ic: "swap", cls: "s", label: "Swap dice position" }, end: { act: "end", ic: "end", cls: "e", label: "End turn" }, new: { act: "new", ic: "new", cls: "e", label: "Start a new game" } };
+  const msg = (t) => {
+    $("#msg").textContent = t;
+  };
+  const srcFor = (d) => d === void 0 ? /* @__PURE__ */ new Set() : new Set(allowed2(turn.st, turn.rem, turn.steps.length, d).map((m) => m.from));
+  const sources = () => {
+    const r = turn.rem, a = srcFor(r[0]);
+    if (r.length === 2 && r[0] !== r[1]) for (const x of srcFor(r[1])) a.add(x);
+    return a;
+  };
+  let AUTO = false, autoGen = 0, autoUsed = false;
+  const ST0 = () => ({ g: 0, w: 0, mv: [], n: 0, loss: 0, best: 0, good: 0, inacc: 0, mist: 0, blun: 0, hits: 0, made: 0, lost: 0, risk: 0, forced: 0, hitOpp: 0, hitTaken: 0 });
+  let ST = Object.assign(ST0(), store.get("stats", {}));
+  const saveST = () => {
+    ST.mv = ST.mv.slice(-200);
+    store.set("stats", ST);
+  };
+  const pn = (i) => i >= 18 ? `${i + 1}-point anchor` : i === 6 ? "bar-point (7)" : `${i + 1}-point`;
+  const listJoin = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+  const cap = (x) => x[0].toUpperCase() + x.slice(1);
+  const pw = (v, a) => v < a[0] ? a[1] : v < a[2] ? a[3] : v < a[4] ? a[5] : v < a[6] ? a[7] : a[8];
+  const GAUGES = [
+    { k: "agg", l: "Defensive", r: "Aggressive", w: (v) => pw(v, [28, "Defensive", 44, "Cautious", 58, "Balanced", 74, "Assertive", "Aggressive"]) },
+    { k: "tac", l: "Strategic", r: "Tactical", w: (v) => pw(v, [34, "Strategic", 46, "Mostly strategic", 56, "Mixed", 68, "Mostly tactical", "Tactical"]) },
+    { k: "expo", l: "Safe", r: "Exposed", w: (v, p) => p.risk ? `${p.risk} blot${p.risk > 1 ? "s" : ""} exposed` : "No blots exposed" },
+    { k: "struct", l: "Breaks points", r: "Builds points", w: (v) => pw(v, [34, "Breaks points", 44, "Loosens", 57, "Neutral", 70, "Builds", "Builds strongly"]) },
+    { k: "racing", l: "Positional", r: "Racing", w: (v, p) => p.race ? "Pure race" : pw(v, [34, "Positional", 50, "Mostly positional", 66, "Mixed", 101, "Racing", "Racing"]) }
+  ];
+  const KEY = "Gold arrow: the move. Dashed circle: where the checker started. Gold ring: where it landed. Red dot: a blot the opponent can hit. Red star: a hit. Green glow: a point you made.";
+  gX.addEventListener("click", (e) => {
+    ac2();
+    const t = e.target.closest("[data-loc]");
+    if (t) onTap2(t.dataset.loc);
+  });
+  $("#newg").addEventListener("click", () => {
+    if (phase === "ai" || phase === "busy") return;
+    if (phase !== "opening" && phase !== "over" && !$("#newg").dataset.sure) {
+      $("#newg").dataset.sure = 1;
+      $("#newg").textContent = "Tap again to abandon";
+      setTimeout(() => {
+        delete $("#newg").dataset.sure;
+        $("#newg").textContent = "New game";
+      }, 2500);
+      return;
+    }
+    delete $("#newg").dataset.sure;
+    $("#newg").textContent = "New game";
+    newGame2();
+  });
+  $("#anaT").addEventListener("change", (e) => {
+    ANA = e.target.checked;
+    store.set("ana", ANA);
+    if (!ANA) clearAI2();
+    ui2();
+  });
+  $("#sndT").checked = SND;
+  $("#sndT").addEventListener("change", (e) => {
+    SND = e.target.checked;
+    store.set("snd", SND);
+    if (SND) {
+      ac2();
+      sfx.move("move");
+    }
+  });
+  document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
+    LV = b.dataset.l;
+    store.set("lv", LV);
+    ui2();
+  }));
+  $("#undoT").addEventListener("click", undoTurn2);
+  $("#hintT").addEventListener("change", (e) => {
+    HINT = e.target.checked;
+    store.set("hint", HINT);
+    if (phase === "move" && turn) {
+      turn.hint = HINT && turn.steps.length < turn.maxLen ? bestHint2() : null;
+      drawHi2();
+    }
+  });
+  $("#longT").addEventListener("change", (e) => {
+    if (phase !== "opening" || LR) {
+      e.target.checked = LONG;
+      return;
+    }
+    LONG = e.target.checked;
+    store.set("long", LONG);
+    rndPar = 0;
+    msg(LONG ? "Long game on: low rolls and fewer doubles for both sides." : "Dice are fully random.");
+  });
+  $("#auto").addEventListener("click", () => {
+    ac2();
+    autoPlay2();
+  });
+  gD.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (b) act2(b.dataset.act);
+  });
+  gD.addEventListener("keydown", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (b && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      act2(b.dataset.act);
+    }
+  });
+  $("#resetS").addEventListener("click", () => {
+    if (!$("#resetS").dataset.sure) {
+      $("#resetS").dataset.sure = 1;
+      $("#resetS").textContent = "Tap again to erase";
+      setTimeout(() => {
+        delete $("#resetS").dataset.sure;
+        $("#resetS").textContent = "Reset my stats";
+      }, 2500);
+      return;
+    }
+    ST = ST0();
+    saveST();
+    renderStats2();
+    delete $("#resetS").dataset.sure;
+    $("#resetS").textContent = "Reset my stats";
+  });
+  addEventListener("resize", orient2);
+  addEventListener("pointerdown", () => {
+    if (SND) ac2();
+  }, { once: true });
+  const tg = $("#themeG");
+  for (const k in THEMES) {
+    const T2 = THEMES[k], b = document.createElement("button");
+    b.dataset.t = k;
+    b.title = T2.name;
+    b.setAttribute("aria-label", T2.name + " colours");
+    b.setAttribute("aria-pressed", "false");
+    b.style.cssText = `--c1:${T2.you[1]};--c2:${T2.ai[1]};--cf:${T2.felt[1]}`;
+    b.addEventListener("click", () => {
+      store.set("theme", k);
+      applyTheme2(k);
+    });
+    tg.appendChild(b);
+  }
+  resetCheckers2();
+  orient2();
+  newGame2();
+  renderStats2();
+  applyTheme2(store.get("theme", "classic"));
+}
+</script>
+</body></html>
